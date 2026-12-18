@@ -22,13 +22,14 @@ function own($id) { $f = q('SELECT * FROM forms WHERE id=? AND user_id=?', [(int
 function locked($id) { return q('SELECT COUNT(*) FROM attempts WHERE form_id=? AND done=1', [$id])->fetchColumn() > 0; }
 function pubf($t) { $f = q('SELECT * FROM forms WHERE token=? AND status<>\'draft\'', [(string)$t])->fetch(); return $f ?: fail('Форма недоступна', 404); }
 function mix($arr, $salt) { $l = []; foreach ($arr as $i => $t) $l[] = ['i' => $i, 't' => $t]; usort($l, fn($x, $y) => strcmp(md5($salt . $x['i']), md5($salt . $y['i']))); return $l; }
-function pubq($qs, $code) {   // вопросы для участника: БЕЗ ключей, шаги и пары перемешаны (одинаково для одной попытки)
-    $o = [];
-    foreach ($qs as $k => $q) {
-        $r = ['type' => $q['type'], 'text' => $q['text'], 'points' => $q['points']];
-        if ($q['type'] === 'single') $r['options'] = $q['options'];
-        if ($q['type'] === 'order') { $m = mix($q['items'], $code . $k); if (array_column($m, 'i') === range(0, count($m) - 1)) $m = array_reverse($m); $r['items'] = $m; }
-        if ($q['type'] === 'match') { $r['left'] = mix(array_column($q['pairs'], 'l'), $code . $k . 'l'); $r['right'] = mix(array_column($q['pairs'], 'r'), $code . $k . 'r'); }
+function pubq($qs, $code) {   // стабильная рандомизация на попытку; ключи правильных ответов не выдаются
+    $order = mix($qs, $code . ':questions'); $o = [];
+    foreach ($order as $entry) {
+        $k = $entry['i']; $q = $qs[$k];
+        $r = ['_i' => $k, 'type' => $q['type'], 'text' => $q['text'], 'points' => $q['points']];
+        if ($q['type'] === 'single') $r['options'] = mix($q['options'], $code . ':options:' . $k);
+        if ($q['type'] === 'order') { $m = mix($q['items'], $code . ':order:' . $k); if (array_column($m, 'i') === range(0, count($m) - 1)) $m = array_reverse($m); $r['items'] = $m; }
+        if ($q['type'] === 'match') { $r['left'] = mix(array_column($q['pairs'], 'l'), $code . ':left:' . $k); $r['right'] = mix(array_column($q['pairs'], 'r'), $code . ':right:' . $k); }
         $o[] = $r;
     }
     return $o;
@@ -94,6 +95,12 @@ switch ($a) {
             session_regenerate_id(true); $_SESSION['uid'] = (int)$u['id'];
         }
         $_SESSION['login'] = $l; out(['login' => $l]);
+    case 'passwd':
+        $id = uid(); $old = (string)($in['old'] ?? ''); $new = (string)($in['new'] ?? '');
+        $u = q('SELECT pass FROM users WHERE id=?', [$id])->fetch();
+        if (!$u || !password_verify($old, $u['pass'])) fail('Текущий пароль указан неверно', 403);
+        if (mb_strlen($new) < 6 || mb_strlen($new) > 200) fail('Новый пароль должен содержать от 6 до 200 символов');
+        q('UPDATE users SET pass=? WHERE id=?', [password_hash($new, PASSWORD_DEFAULT), $id]); out(['ok' => 1]);
     case 'logout': session_destroy(); out(['ok' => 1]);
     case 'me': out(['login' => $_SESSION['login'] ?? null]);
     case 'list':
@@ -152,8 +159,12 @@ switch ($a) {
         $at = q('SELECT * FROM attempts WHERE code=? AND form_id=?', [(string)($in['code'] ?? ''), $f['id']])->fetch(); if (!$at) fail('Попытка не найдена', 404);
         if ($at['done']) fail('Ответ уже отправлен', 409);
         if ($at['ends_at'] !== null && time() > (int)$at['ends_at']) fail('Время вышло', 403);
-        [$s, $m] = grade(json_decode($f['questions'], true), $in['answers'] ?? null, $f['type'], (int)$f['partial']);
-        q('UPDATE attempts SET done=1,score=?,max_score=?,answers=? WHERE id=? AND done=0', [$s, $m, json_encode($in['answers']), $at['id']]);
+        $qs = json_decode($f['questions'], true); $shown = pubq($qs, $at['code']); $given = $in['answers'] ?? null;
+        if (!is_array($given) || count($given) !== count($shown)) fail('Ответы не соответствуют вопросам');
+        $answers = array_fill(0, count($qs), null);
+        foreach ($shown as $displayIndex => $publicQuestion) $answers[$publicQuestion['_i']] = $given[$displayIndex] ?? null;
+        [$s, $m] = grade($qs, $answers, $f['type'], (int)$f['partial']);
+        q('UPDATE attempts SET done=1,score=?,max_score=?,answers=? WHERE id=? AND done=0', [$s, $m, json_encode($answers), $at['id']]);
         out($f['type'] === 'test' ? ['score' => $s, 'max' => $m] : ['ok' => 1]);
     case 'delete':   // удаление формы вместе с ответами (только автор)
         $f = own($in['id'] ?? 0); q('DELETE FROM attempts WHERE form_id=?', [$f['id']]); q('DELETE FROM forms WHERE id=?', [$f['id']]); out(['ok' => 1]);

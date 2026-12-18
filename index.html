@@ -6,12 +6,12 @@
 *{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:var(--tx);min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,#3b2a8f66,transparent),radial-gradient(800px 500px at 100% 0,#ff7ac833,transparent),var(--bg)}
 .w{max-width:900px;margin:0 auto;padding:24px 16px}
 .c{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px);border-radius:26px;padding:22px;margin:14px 0;animation:up .5s both;transition:transform .2s,border-color .2s}
-.c:hover{transform:translateY(-2px);border-color:#8b7cff88}@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.c:hover{transform:translateY(-2px);border-color:#8b7cff88}.c:focus-within{border-color:var(--p)}@keyframes up{from{opacity:0;transform:translateY(14px)}}
 h1,h2,h3{margin:.3em 0}h1{background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
 input,select{width:100%;padding:11px 15px;margin:4px 0;border:1px solid var(--line);border-radius:16px;font:inherit;background:var(--in);color:var(--tx)}select option{color:#222}
 input[type=radio],input[type=checkbox]{width:auto;accent-color:var(--p)}
 button{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:0;border-radius:50px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;margin:3px;transition:transform .15s,box-shadow .15s}
-button:hover{transform:translateY(-2px);box-shadow:0 8px 22px #8b7cff55}button.g{background:var(--g);color:var(--tx)}button.d{background:rgba(255,90,110,.18);color:#ff8a9a}
+button:hover{transform:translateY(-2px);box-shadow:0 8px 22px #8b7cff55}button:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}button.g{background:var(--g);color:var(--tx)}button.d{background:rgba(255,90,110,.18);color:#ff8a9a}
 .row{display:flex;gap:8px;align-items:center}label.row{color:var(--tx)}
 .t{display:inline-block;padding:3px 12px;border-radius:50px;background:rgba(139,124,255,.2);font-size:.8rem;color:#cfc8ff}
 .err{color:#ff8a9a}.ok{color:#7ee2a8}small,label,p{color:var(--mu)}.big{font-size:2.4rem;font-weight:800;text-align:center;color:var(--tx)}
@@ -85,7 +85,7 @@ async function start(){try{const r=await api('pub_start',{token:tok,code:localSt
  try{const s=JSON.parse(localStorage.getItem('ans_'+tok)||'null');if(s&&s.c===code&&s.a.length===A.length){A=s.a;mv=new Set(s.m)}}catch(_){} /* после F5 ответы возвращаются */
  app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1>${left!==null?'<div class="big" id="tm"></div>':''}<div class="bar"><i id="pg" style="width:0"></i></div><small id="pt"></small></div>`+Q.map((q,k)=>`<div class="c"><b>${k+1}. ${h(q.text)}</b>${P.type=='test'?` <span class="t">${q.points} б.</span>`:''}<div id="q${k}">${qh(q,k)}</div></div>`).join('')+`<div class="c"><div id="e"></div><button data-act="sub">Отправить</button></div>`;
  if(left!==null)tick();prog()}catch(x){E(x)}}
-function qh(q,k){if(q.type=='single')return q.options.map((o,i)=>`<label class="row"><input type="radio" name="a${k}" value="${i}" ${A[k]===i?'checked':''}>${h(o)}</label>`).join('');
+function qh(q,k){if(q.type=='single')return q.options.map(o=>`<label class="row"><input type="radio" name="a${k}" value="${o.i}" ${A[k]===o.i?'checked':''}>${h(o.t)}</label>`).join('');
  if(q.type=='order'){const m=Object.fromEntries(q.items.map(x=>[x.i,x.t]));return A[k].map((i,j)=>`<div class="row"><span style="flex:1">${j+1}. ${h(m[i])}</span><button class="g" data-act="mv" data-k="${k}" data-j="${j}" data-d="-1">▲</button><button class="g" data-act="mv" data-k="${k}" data-j="${j}" data-d="1">▼</button></div>`).join('')}
  return q.left.map(l=>`<div class="row"><span style="flex:1">${h(l.t)}</span><select data-m="${k}" data-l="${l.i}" style="width:55%"><option value="-1">— выберите —</option>${q.right.map(r=>`<option value="${r.i}" ${A[k][l.i]===r.i?'selected':''}>${h(r.t)}</option>`).join('')}</select></div>`).join('')}
 const ans=k=>Q[k].type=='single'?A[k]!==null:Q[k].type=='match'?A[k].every(x=>x>=0):mv.has(k);
@@ -103,6 +103,7 @@ document.addEventListener('input',e=>{const t=e.target,p=t.dataset.p;if(!p||!F)r
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.q!==undefined){const q=F.questions[t.dataset.q];F.questions[t.dataset.q]=Object.assign(NQ[t.value](),{text:q.text,points:q.points});editor()}
  else if(t.dataset.p=='type'){F.questions=F.questions.map(q=>t.value=='survey'?Object.assign(NQ.single(),{text:q.text}):q);editor()}
+ else if(t.dataset.p&&t.dataset.p.endsWith('.correct')&&t.type=='radio'){setP(F,t.dataset.p,+t.value)}
  else if(t.name&&t.name[0]=='a'&&t.type=='radio')A[+t.name.slice(1)]=+t.value;
  else if(t.dataset.m!==undefined)A[+t.dataset.m][+t.dataset.l]=+t.value});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const d=b.dataset,k=+d.k;
@@ -128,7 +129,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'xl':location.href='api.php?a=export&id='+d.id;break;
  case'start':start();break;
  case'mv':{const a=A[k],j=+d.j,n=j+ +d.d;if(n>=0&&n<a.length){[a[j],a[n]]=[a[n],a[j]];$('#q'+k).innerHTML=qh(Q[k],k);mv.add(k);prog()}break}
- case'sub':{const r=await api('pub_submit',{token:tok,code,answers:A});done(r);break}
+ case'sub':{b.disabled=true;b.textContent='Отправляем…';try{const r=await api('pub_submit',{token:tok,code,answers:A});done(r)}catch(x){b.disabled=false;b.textContent='Отправить';throw x}break}
  }}catch(x){E(x)}});
 tok?pub():author().catch(x=>app.innerHTML=`<div class="c"><p class="err">${h(x.message)}</p></div>`);
 </script></body></html>
