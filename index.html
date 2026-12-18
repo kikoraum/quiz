@@ -1,135 +1,53 @@
-<!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Конструктор тестов и опросов</title>
-<style>
-:root{--p:#8B7CFF;--p2:#FF7AC8;--bg:#0F0D1F;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--tx:#EEEAFF;--mu:#A9A3CC;--g:rgba(255,255,255,.1);--in:rgba(255,255,255,.07)}
-[data-theme=light]{--bg:#F4F1FF;--card:rgba(255,255,255,.82);--line:rgba(90,70,200,.16);--tx:#241F45;--mu:#6A648F;--g:rgba(110,90,230,.12);--in:#fff}
-*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:var(--tx);min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,#3b2a8f66,transparent),radial-gradient(800px 500px at 100% 0,#ff7ac833,transparent),var(--bg)}
-.w{max-width:900px;margin:0 auto;padding:24px 16px}
-.c{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px);border-radius:26px;padding:22px;margin:14px 0;animation:up .5s both;transition:transform .2s,border-color .2s}
-.c:hover{transform:translateY(-2px);border-color:#8b7cff88}.c:focus-within{border-color:var(--p)}@keyframes up{from{opacity:0;transform:translateY(14px)}}
-h1,h2,h3{margin:.3em 0}h1{background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
-input,select{width:100%;padding:11px 15px;margin:4px 0;border:1px solid var(--line);border-radius:16px;font:inherit;background:var(--in);color:var(--tx)}select option{color:#222}
-input[type=radio],input[type=checkbox]{width:auto;accent-color:var(--p)}
-button{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:0;border-radius:50px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;margin:3px;transition:transform .15s,box-shadow .15s}
-button:hover{transform:translateY(-2px);box-shadow:0 8px 22px #8b7cff55}button:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}button.g{background:var(--g);color:var(--tx)}button.d{background:rgba(255,90,110,.18);color:#ff8a9a}
-.row{display:flex;gap:8px;align-items:center}label.row{color:var(--tx)}
-.t{display:inline-block;padding:3px 12px;border-radius:50px;background:rgba(139,124,255,.2);font-size:.8rem;color:#cfc8ff}
-.err{color:#ff8a9a}.ok{color:#7ee2a8}small,label,p{color:var(--mu)}.big{font-size:2.4rem;font-weight:800;text-align:center;color:var(--tx)}
-.bar{height:10px;background:var(--g);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--p2));transition:width .8s}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.stat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;text-align:center;color:var(--mu);animation:up .5s both}.stat b{display:block;font-size:2rem;color:var(--tx)}
-.ov{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:9}.ov>div{background:#fff;color:#222;border-radius:26px;padding:26px;text-align:center}.ov h3,.ov p{color:#222}
-.ring{width:150px;height:150px;border-radius:50%;margin:16px auto;display:grid;place-items:center;position:relative;background:conic-gradient(var(--p2) calc(var(--p)*1%),rgba(255,255,255,.12) 0)}
-.ring::before{content:'';position:absolute;inset:12px;background:var(--bg);border-radius:50%}.ring span{position:relative;font-size:2rem;font-weight:800}
-.cf{position:fixed;top:-14px;width:9px;height:14px;border-radius:3px;animation:fall 3s linear forwards;z-index:99}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
-.live{animation:pulse 1.5s infinite}@keyframes pulse{50%{opacity:.4}}
-.av{width:42px;height:42px;border-radius:50%;padding:0;display:grid;place-items:center;font-weight:800;margin:0}
-#th{position:fixed;bottom:16px;right:16px;z-index:50;width:46px;height:46px;padding:0;font-size:1.2rem}
-.ov input{color:#222;background:#f3f0ff;border-color:#ddd}.ov .av{margin:6px auto;width:64px;height:64px;font-size:1.6rem}.ov>div{min-width:280px;max-width:92vw}
-.hero{text-align:center;padding:36px 0 10px}.hx{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;margin:0 0 .3em}
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.feat .c{margin:0;text-align:center;font-size:1.8rem}.feat b{display:block;font-size:1rem;color:var(--tx)}.feat p{font-size:.9rem;margin:.3em 0 0}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body><div class="w" id="app"></div>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lavender — конструктор тестов</title><link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><a class="brand" href="#" onclick="home();return false">✦ Lavender</a><nav id="nav"></nav></header>
+<main id="app"><div class="loading">Загрузка…</div></main>
+<footer>Lavender · Конструктор тестов и опросов</footer>
 <script>
-document.documentElement.dataset.theme=localStorage.theme||'light';
-const tb=document.createElement('button');tb.id='th';tb.className='g';tb.title='Тема';const ti=()=>tb.textContent=document.documentElement.dataset.theme=='light'?'🌙':'☀️';ti();
-tb.onclick=()=>{const t=document.documentElement.dataset.theme=='light'?'dark':'light';document.documentElement.dataset.theme=localStorage.theme=t;ti()};document.addEventListener('DOMContentLoaded',()=>document.body.append(tb));
-function openM(html){const o=document.createElement('div');o.className='ov';o.innerHTML='<div>'+html+'</div>';document.body.append(o);o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-x]'))o.remove()});return o}
-const ask=t=>new Promise(res=>{const o=openM(`<h3>${h(t)}</h3><button data-y>Да, удалить</button><button class="g" data-x>Отмена</button>`);o.addEventListener('click',e=>{if(e.target.closest('[data-y]')){o.remove();res(true)}else if(e.target===o||e.target.closest('[data-x]'))res(false)})});
-const $=s=>document.querySelector(s),app=$('#app'),tok=new URLSearchParams(location.search).get('f');
-const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // экранирование: защита от XSS
-async function api(a,d={}){const r=await fetch('api.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});let j;try{j=await r.json()}catch(e){throw new Error('Сервер ответил не так: проверьте PHP и MySQL в Open Server')}if(j.error)throw new Error(j.error);return j}
-const E=x=>{const e=$('#e');e?e.innerHTML=`<p class="err">${h(x.message)}</p>`:alert(x.message)};
-const NQ={single:()=>({type:'single',text:'',points:1,options:['',''],correct:0}),order:()=>({type:'order',text:'',points:1,items:['','']}),match:()=>({type:'match',text:'',points:1,pairs:[{l:'',r:''},{l:'',r:''}]})};
-const arr=q=>q.type=='single'?q.options:q.type=='order'?q.items:q.pairs;
-let rt=null,mv=new Set(),F=null,P=null,Q=[],A=[],code=null,deadline=0,timer=null,left=null;
-
-/* ===== Кабинет автора ===== */
-async function author(){clearInterval(rt);const m=await api('me');if(!m.login)return app.innerHTML=`<div class="hero"><h1 class="hx">Тесты и опросы за пару минут</h1><p>Создавайте формы, отправляйте ссылку и смотрите результаты в реальном времени.</p></div>
- <div class="feat"><div class="c">⏱<b>Таймер</b><p>Время попытки хранит сервер</p></div><div class="c">🧩<b>Три формата вопросов</b><p>Выбор, порядок действий, пары</p></div><div class="c">📊<b>Результаты онлайн</b><p>Аналитика и выгрузка в Excel</p></div></div>
- <div class="c"><h2>Вход в кабинет автора</h2><input id="lg" placeholder="Логин"><input id="pw" type="password" placeholder="Пароль (от 6 символов)"><div id="e"></div><button data-act="login">Войти</button><button class="g" data-act="reg">Регистрация</button></div>`;
- const L=await api('list');window.PF={login:m.login,n:L.length,a:L.reduce((s,f)=>s+ +f.cnt,0)};const S={draft:'Черновик',published:'Опубликована',closed:'Закрыта'};
- app.innerHTML=`<div class="c"><div class="row"><h1 style="flex:1">Мои формы</h1><button class="av" data-act="prof" title="Профиль">${h(m.login[0].toUpperCase())}</button></div><button data-act="new">+ Создать</button></div><div class="stats"><div class="stat"><b>${L.length}</b>форм</div><div class="stat"><b>${L.filter(f=>f.status=='published').length}</b>опубликовано</div><div class="stat"><b>${L.reduce((s,f)=>s+ +f.cnt,0)}</b>ответов</div></div>`+
- (L.map(f=>`<div class="c"><b>${h(f.title)}</b> <span class="t">${f.type=='test'?'Тест':'Опрос'}</span> <span class="t">${S[f.status]}</span> <span class="t">ответов: ${f.cnt}</span><br>
- <button class="g" data-act="edit" data-id="${f.id}">Редактировать</button>
- ${f.status=='draft'?`<button data-act="st" data-st="published" data-id="${f.id}">Опубликовать</button>`:''}
- ${f.status=='published'?`<button data-act="st" data-st="closed" data-id="${f.id}">Закрыть приём</button>`:''}
- <button class="g" data-act="copy" data-id="${f.id}">Копия</button><button class="g" data-act="res" data-id="${f.id}">Результаты</button>
- <button class="d" data-act="del" data-id="${f.id}" data-n="${h(f.title)}">Удалить</button>${f.cnt>0?`<button class="g" data-act="xl" data-id="${f.id}">Excel</button>`:''}
- ${f.status!='draft'?`<div class="row" style="margin-top:8px"><input readonly onclick="this.select()" value="${h(location.origin+location.pathname+'?f='+f.token)}"><button class="g" data-act="cl">Копировать</button><button class="g" data-act="qr">QR</button></div>`:''}</div>`).join('')||'<div class="c">Форм пока нет</div>')}
-function body(q,k,s){const P='questions.'+k+'.',del=i=>`<button class="d" data-act="do" data-k="${k}" data-i="${i}">×</button>`;
- if(q.type=='single')return q.options.map((o,i)=>`<div class="row">${s?'':`<input type="radio" name="r${k}" data-p="${P}correct" data-i value="${i}" ${q.correct===i?'checked':''} title="Правильный ответ">`}<input data-p="${P}options.${i}" placeholder="Вариант ${i+1}" value="${h(o)}">${del(i)}</div>`).join('')+`<button class="g" data-act="ao" data-k="${k}">+ Вариант</button>`;
- if(q.type=='order')return '<small>Шаги в ПРАВИЛЬНОМ порядке. Участнику они покажутся перемешанными.</small>'+q.items.map((o,i)=>`<div class="row"><b>${i+1}.</b><input data-p="${P}items.${i}" value="${h(o)}">${del(i)}</div>`).join('')+`<button class="g" data-act="ao" data-k="${k}">+ Шаг</button>`;
- return '<small>Правильные пары.</small>'+q.pairs.map((o,i)=>`<div class="row"><input data-p="${P}pairs.${i}.l" placeholder="Элемент" value="${h(o.l)}"><span>↔</span><input data-p="${P}pairs.${i}.r" placeholder="Соответствие" value="${h(o.r)}">${del(i)}</div>`).join('')+`<button class="g" data-act="ao" data-k="${k}">+ Пара</button>`}
-function editor(){const s=F.type=='survey',O=(v,t,c)=>`<option value="${v}" ${c==v?'selected':''}>${t}</option>`;
- app.innerHTML=`<div class="c"><h2>${F.id?'Редактирование':'Новая форма'}</h2><input data-p="title" placeholder="Название" value="${h(F.title)}"><select data-p="type" data-r>${O('test','Тест',F.type)+O('survey','Опрос',F.type)}</select>
- ${s?'':`<label>Длительность, минут (0 — без таймера)</label><input type="number" min="0" step="0.5" data-p="min" data-f value="${F.min}"><label class="row"><input type="checkbox" style="width:auto" data-p="partial" ${F.partial?'checked':''}> Частичный балл за «порядок» и «пары»</label>`}</div>`+
- F.questions.map((q,k)=>`<div class="c"><div class="row"><b>№${k+1}</b>${s?'':`<select data-q="${k}" data-r>${O('single','Один вариант',q.type)+O('order','Порядок действий',q.type)+O('match','Сопоставление пар',q.type)}</select><input type="number" min="1" max="100" style="width:90px" data-p="questions.${k}.points" data-i value="${q.points}" title="Баллы">`}<button class="d" data-act="dq" data-k="${k}">×</button></div><input data-p="questions.${k}.text" placeholder="Текст вопроса" value="${h(q.text)}">${body(q,k,s)}</div>`).join('')+
- `<div class="c"><button class="g" data-act="aq">+ Вопрос</button><button data-act="save">Сохранить</button><button class="g" data-act="back">Назад</button><div id="e"></div></div>`}
-async function results(id){const r=await api('results',{id}),T=r.type=='test',bar=(t,p)=>`<div>${t}</div><div class="bar"><i style="width:${p}%"></i></div>`;clearInterval(rt);
- let b=`<div class="c"><button class="g" data-act="back">← Назад</button> <span class="t live">● онлайн · обновляется само</span><h2>Результаты</h2></div>`;
- if(T){const avg=r.rows.length?Math.round(r.rows.reduce((s,x)=>s+(x.max?x.score/x.max:0),0)/r.rows.length*100):0;
-  b+=`<div class="stats"><div class="stat"><b>${r.count}</b>ответов</div><div class="stat"><b>${avg}%</b>средний результат</div><div class="stat"><b>${Math.max(0,...r.rows.map(x=>x.score))}</b>лучший балл</div></div>
-  <div class="c"><h3>Аналитика по вопросам</h3>${r.qs.map((q,k)=>bar(`${k+1}. ${h(q.text)} — <b>${r.count?Math.round(q.ok/r.count*100):0}%</b> ответили верно`,r.count?q.ok/r.count*100:0)).join('')}</div>
-  <div class="c"><h3>Попытки</h3>${r.rows.map((x,i)=>`<div>Попытка ${i+1}: <b>${x.score} из ${x.max}</b></div>`).join('')||'<p>Пока никто не отвечал</p>'}</div>`}
- else b+=`<div class="stats"><div class="stat"><b>${r.count}</b>ответов</div></div><div class="c">${r.questions.map((q,k)=>`<h3>${h(q.text)}</h3>`+q.options.map((o,i)=>{const n=r.votes[k][i];return bar(`${h(o)} — <b>${n}</b>`,r.count?n/r.count*100:0)}).join('')).join('')}</div>`;
- app.innerHTML=b;rt=setInterval(()=>results(id).catch(()=>{}),3000)}
-
-/* ===== Страница участника (по ссылке ?f=...) ===== */
-async function pub(){app.innerHTML='<div class="c"><p>Загрузка…</p></div>';try{P=await api('pub_get',{token:tok});
- if(P.status!='published')return app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1><p class="err">Приём ответов закрыт</p></div>`;
- if(localStorage.getItem('att_'+tok))return start();
- app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1><p>${P.type=='test'?'Тест':'Опрос'}, вопросов: ${P.count}${P.duration?`, время: ${Math.round(P.duration/6)/10} мин`:''}</p><div id="e"></div><button data-act="start">${P.type=='test'?'Начать тест':'Начать опрос'}</button></div>`;
- }catch(x){app.innerHTML=`<div class="c"><p class="err">${h(x.message)}</p></div>`}}
-async function start(){try{const r=await api('pub_start',{token:tok,code:localStorage.getItem('att_'+tok)});if(r.done)return done(r);
- code=r.code;localStorage.setItem('att_'+tok,code);Q=r.questions;mv=new Set();left=r.left;deadline=Date.now()+(left||0)*1000;
- A=Q.map(q=>q.type=='single'?null:q.type=='order'?q.items.map(x=>x.i):q.left.map(()=>-1));
- try{const s=JSON.parse(localStorage.getItem('ans_'+tok)||'null');if(s&&s.c===code&&s.a.length===A.length){A=s.a;mv=new Set(s.m)}}catch(_){} /* после F5 ответы возвращаются */
- app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1>${left!==null?'<div class="big" id="tm"></div>':''}<div class="bar"><i id="pg" style="width:0"></i></div><small id="pt"></small></div>`+Q.map((q,k)=>`<div class="c"><b>${k+1}. ${h(q.text)}</b>${P.type=='test'?` <span class="t">${q.points} б.</span>`:''}<div id="q${k}">${qh(q,k)}</div></div>`).join('')+`<div class="c"><div id="e"></div><button data-act="sub">Отправить</button></div>`;
- if(left!==null)tick();prog()}catch(x){E(x)}}
-function qh(q,k){if(q.type=='single')return q.options.map(o=>`<label class="row"><input type="radio" name="a${k}" value="${o.i}" ${A[k]===o.i?'checked':''}>${h(o.t)}</label>`).join('');
- if(q.type=='order'){const m=Object.fromEntries(q.items.map(x=>[x.i,x.t]));return A[k].map((i,j)=>`<div class="row"><span style="flex:1">${j+1}. ${h(m[i])}</span><button class="g" data-act="mv" data-k="${k}" data-j="${j}" data-d="-1">▲</button><button class="g" data-act="mv" data-k="${k}" data-j="${j}" data-d="1">▼</button></div>`).join('')}
- return q.left.map(l=>`<div class="row"><span style="flex:1">${h(l.t)}</span><select data-m="${k}" data-l="${l.i}" style="width:55%"><option value="-1">— выберите —</option>${q.right.map(r=>`<option value="${r.i}" ${A[k][l.i]===r.i?'selected':''}>${h(r.t)}</option>`).join('')}</select></div>`).join('')}
-const ans=k=>Q[k].type=='single'?A[k]!==null:Q[k].type=='match'?A[k].every(x=>x>=0):mv.has(k);
-function prog(){localStorage.setItem('ans_'+tok,JSON.stringify({c:code,a:A,m:[...mv]}));const n=Q.filter((_,k)=>ans(k)).length;$('#pg').style.width=n/Q.length*100+'%';$('#pt').textContent='Отвечено '+n+' из '+Q.length}
-document.addEventListener('change',()=>{if($('#pg'))prog()});
-function tick(){clearInterval(timer);const f=()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));$('#tm').textContent=s>0?`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Время вышло';if(!s)clearInterval(timer)};f();timer=setInterval(f,500)}
-function done(r){clearInterval(timer);localStorage.removeItem('ans_'+tok);const T=r.score!==undefined,p=T&&r.max?Math.round(r.score/r.max*100):0;
- app.innerHTML=`<div class="c" style="text-align:center"><h1>${h(P.title)}</h1>`+(T?`<div class="ring" style="--p:${p}"><span id="n">0%</span></div><p class="big">${r.score} из ${r.max}</p><p>${p>=80?'Отлично! 🎉':p>=50?'Хороший результат 👍':'Есть куда расти 💪'}</p>`:'<p class="big ok">Спасибо! Ответ отправлен ✨</p>')+'</div>';
- if(T){let i=0;const n=$('#n'),s=setInterval(()=>{n.textContent=Math.min(++i,p)+'%';if(i>=p)clearInterval(s)},15)}
- if(!T||p>=50)for(let i=0;i<40;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360},80%,65%);animation-delay:${Math.random()*1.5}s`;document.body.append(c);setTimeout(()=>c.remove(),4500)}}
-
-/* ===== События ===== */
-const setP=(o,p,v)=>{const a=p.split('.'),l=a.pop();a.forEach(k=>o=o[k]);o[l]=v};
-document.addEventListener('input',e=>{const t=e.target,p=t.dataset.p;if(!p||!F)return;setP(F,p,t.type=='checkbox'?(t.checked?1:0):'i' in t.dataset?parseInt(t.value)||0:'f' in t.dataset?parseFloat(t.value)||0:t.value)});
-document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.q!==undefined){const q=F.questions[t.dataset.q];F.questions[t.dataset.q]=Object.assign(NQ[t.value](),{text:q.text,points:q.points});editor()}
- else if(t.dataset.p=='type'){F.questions=F.questions.map(q=>t.value=='survey'?Object.assign(NQ.single(),{text:q.text}):q);editor()}
- else if(t.dataset.p&&t.dataset.p.endsWith('.correct')&&t.type=='radio'){setP(F,t.dataset.p,+t.value)}
- else if(t.name&&t.name[0]=='a'&&t.type=='radio')A[+t.name.slice(1)]=+t.value;
- else if(t.dataset.m!==undefined)A[+t.dataset.m][+t.dataset.l]=+t.value});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const d=b.dataset,k=+d.k;
- try{switch(d.act){
- case'login':case'reg':await api(d.act=='reg'?'register':'login',{login:$('#lg').value,password:$('#pw').value});author();break;
- case'logout':await api('logout');document.querySelectorAll('.ov').forEach(o=>o.remove());author();break;
- case'prof':{const o=openM(`<h3>Профиль</h3><div class="av">${h(PF.login[0].toUpperCase())}</div><p><b>${h(PF.login)}</b><br>Форм: ${PF.n} · ответов: ${PF.a}</p><input id="op" type="password" placeholder="Текущий пароль"><input id="np" type="password" placeholder="Новый пароль (от 6)"><div id="pe"></div><button data-pw>Сменить пароль</button><br><button class="g" data-act="logout">Выйти</button><button class="g" data-x>Закрыть</button>`);
-  o.addEventListener('click',async e=>{if(!e.target.closest('[data-pw]'))return;try{await api('passwd',{old:o.querySelector('#op').value,new:o.querySelector('#np').value});o.querySelector('#pe').innerHTML='<p class="ok" style="color:#1e8449">Пароль изменён ✓</p>'}catch(x){o.querySelector('#pe').innerHTML='<p class="err">'+h(x.message)+'</p>'}});break}
- case'new':F={title:'',type:'test',min:0,partial:0,questions:[NQ.single()]};editor();break;
- case'edit':{const g=await api('get',{id:d.id});F={id:g.id,title:g.title,type:g.type,min:g.duration/60,partial:+g.partial,questions:g.questions};editor();break}
- case'aq':F.questions.push(NQ.single());editor();break;
- case'dq':if(F.questions.length>1)F.questions.splice(k,1);editor();break;
- case'ao':{const q=F.questions[k];arr(q).push(q.type=='match'?{l:'',r:''}:'');editor();break}
- case'do':{const q=F.questions[k];if(arr(q).length>2){arr(q).splice(+d.i,1);if(q.type=='single'&&q.correct>=q.options.length)q.correct=0}editor();break}
- case'save':await api('save',{id:F.id,title:F.title,type:F.type,duration:Math.round(F.min*60),partial:F.partial,questions:F.questions});author();break;
- case'back':author();break;
- case'st':await api('status',{id:d.id,status:d.st});author();break;
- case'copy':await api('copy',{id:d.id});author();break;
- case'res':results(d.id);break;
- case'cl':{const i=b.previousElementSibling;i.select();try{await navigator.clipboard.writeText(i.value)}catch(_){document.execCommand('copy')}b.textContent='Скопировано ✓';setTimeout(()=>b.textContent='Копировать',1500);break}
- case'qr':{const u=b.parentElement.querySelector('input').value,v=document.createElement('div');v.className='ov';v.innerHTML='<div><h3>Откройте с телефона</h3><div id="qr"></div><p style="word-break:break-all;max-width:240px;font-size:.8rem">'+h(u)+'</p><button type="button">Закрыть</button></div>';document.body.append(v);const q=v.querySelector('#qr');if(window.QRCode)new QRCode(q,{text:u,width:220,height:220});else q.textContent='QR недоступен без интернета';v.onclick=e=>{if(e.target===v||e.target.tagName=='BUTTON')v.remove()};break}
- case'del':if(await ask('Удалить «'+d.n+'» вместе со всеми ответами?')){await api('delete',{id:d.id});author()}break;
- case'xl':location.href='api.php?a=export&id='+d.id;break;
- case'start':start();break;
- case'mv':{const a=A[k],j=+d.j,n=j+ +d.d;if(n>=0&&n<a.length){[a[j],a[n]]=[a[n],a[j]];$('#q'+k).innerHTML=qh(Q[k],k);mv.add(k);prog()}break}
- case'sub':{b.disabled=true;b.textContent='Отправляем…';try{const r=await api('pub_submit',{token:tok,code,answers:A});done(r)}catch(x){b.disabled=false;b.textContent='Отправить';throw x}break}
- }}catch(x){E(x)}});
-tok?pub():author().catch(x=>app.innerHTML=`<div class="c"><p class="err">${h(x.message)}</p></div>`);
-</script></body></html>
+const app=document.querySelector('#app'), nav=document.querySelector('#nav');
+let me=null, currentId=null, questions=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(action,data={},method='POST'){
+ const url='api.php?action='+encodeURIComponent(action);
+ const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:method==='GET'?undefined:JSON.stringify(data)});
+ const j=await r.json(); if(!r.ok||!j.ok) throw Error(j.error||'Ошибка запроса'); return j;
+}
+function notice(msg){let n=document.querySelector('.notice');if(!n){n=document.createElement('div');n.className='notice';document.body.append(n)}n.textContent=msg;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2800)}
+function navDraw(){nav.innerHTML=me?`<span>${esc(me.name)}</span><button class="ghost" onclick="logout()">Выйти</button>`:`<a href="#" onclick="auth('login');return false">Войти</a>`}
+async function boot(){try{const j=await api('me',{},'GET');me=j.user;navDraw();if(new URLSearchParams(location.search).has('token')) publicPage();else if(me)home();else auth('register')}catch(e){app.innerHTML=`<section class="panel"><h2>Не удалось подключиться</h2><p>${esc(e.message)}</p><p>Проверьте, что Apache и MySQL запущены, а файлы находятся в папке домена.</p></section>`}}
+function auth(mode){app.innerHTML=`<section class="auth panel"><div class="eyebrow">ВАША ПЛАТФОРМА ДЛЯ ОЦЕНИВАНИЯ</div><h1>${mode==='login'?'С возвращением':'Создайте аккаунт'}</h1><p class="muted">Создавайте тесты, делитесь ссылками и анализируйте результаты.</p><form id="authForm">
+${mode==='register'?'<label>Имя<input name="name" required placeholder="Как к вам обращаться"></label>':''}
+<label>Электронная почта<input name="email" type="email" required placeholder="name@example.com"></label>
+<label>Пароль<input name="password" type="password" minlength="6" required placeholder="Не менее 6 символов"></label>
+<button class="primary wide">${mode==='login'?'Войти':'Зарегистрироваться'}</button></form>
+<p class="switch">${mode==='login'?'Нет аккаунта?':'Уже есть аккаунт?'} <a href="#" onclick="auth('${mode==='login'?'register':'login'}');return false">${mode==='login'?'Создать':'Войти'}</a></p></section>`;
+document.querySelector('#authForm').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));try{const j=await api(mode,d);me=j.user;navDraw();home()}catch(x){notice(x.message)}};
+}
+async function logout(){await api('logout');me=null;navDraw();auth('login')}
+async function home(){try{const j=await api('list',{},'GET');app.innerHTML=`<div class="hero"><div><div class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</div><h1>Твои тесты и опросы</h1><p class="muted">Создавай задания, публикуй их и смотри результаты в одном месте.</p></div><button class="primary" onclick="editor()">＋ Создать тест</button></div>
+<div class="stats"><div class="stat"><span>Всего проектов</span><b>${j.forms.length}</b></div><div class="stat"><span>Ответов получено</span><b>${j.forms.reduce((a,f)=>a+Number(f.attempts),0)}</b></div><div class="stat"><span>Опубликовано</span><b>${j.forms.filter(f=>f.status==='published').length}</b></div></div>
+<h2 class="section-title">Мои проекты</h2><div class="cards">${j.forms.length?j.forms.map(f=>`<article class="project"><div class="project-top"><span class="tag ${f.status}">${f.status==='published'?'Опубликован':'Черновик'}</span><span class="muted small">${f.attempts} ответов</span></div><h3>${esc(f.title)}</h3><p class="muted">${esc(f.description||'Без описания')}</p><div class="actions"><button onclick="edit(${f.id})">Редактировать</button><button onclick="results(${f.id})">Результаты</button>${f.status==='published'?`<button onclick="copyLink('${f.token}')">Ссылка</button>`:`<button onclick="publish(${f.id})">Опубликовать</button>`}<button class="danger" onclick="removeForm(${f.id})">Удалить</button></div></article>`).join(''):'<div class="empty"><div class="empty-icon">✦</div><h3>Пока здесь пусто</h3><p>Создай первый тест или опрос — это займёт всего пару минут.</p><button class="primary" onclick="editor()">Создать первый проект</button></div>'}</div>`}catch(e){notice(e.message)}}
+function editor(form=null){currentId=form?.id||null;questions=form?.questions||[{type:'single',question:'',options:['',''],correct:0}];app.innerHTML=`<div class="editor-head"><button class="ghost" onclick="home()">← Назад</button><div><div class="eyebrow">РЕДАКТОР</div><h1>${form?'Редактирование':'Новый проект'}</h1></div><button class="primary" onclick="save()">Сохранить</button></div>
+<section class="panel"><label>Название<input id="title" value="${esc(form?.title||'Новый тест')}" maxlength="200"></label><label>Описание<textarea id="description" rows="2">${esc(form?.description||'')}</textarea></label></section>
+<div id="qList"></div><div class="add-row"><button onclick="addQuestion('single')">＋ Вопрос с вариантами</button><button onclick="addQuestion('text')">＋ Открытый вопрос</button></div>`;
+drawQuestions()}
+function drawQuestions(){const el=document.querySelector('#qList');el.innerHTML=questions.map((q,i)=>`<section class="panel question"><div class="q-head"><b>Вопрос ${i+1}</b><button class="danger" onclick="questions.splice(${i},1);drawQuestions()">Удалить</button></div><label>Формулировка<input value="${esc(q.question)}" oninput="questions[${i}].question=this.value" placeholder="Введите вопрос"></label>
+${q.type==='single'?`<div class="option-title">Варианты ответа <span class="muted small">Отметь правильный вариант</span></div>${q.options.map((o,k)=>`<div class="option"><input type="radio" name="correct${i}" ${q.correct===k?'checked':''} onchange="questions[${i}].correct=${k}"><input value="${esc(o)}" placeholder="Вариант ${k+1}" oninput="questions[${i}].options[${k}]=this.value"><button class="danger icon-btn" onclick="questions[${i}].options.splice(${k},1);if(questions[${i}].correct>=questions[${i}].options.length)questions[${i}].correct=0;drawQuestions()">×</button></div>`).join('')}<button class="text-btn" onclick="questions[${i}].options.push('');drawQuestions()">＋ Добавить вариант</button>`:'<p class="muted">Участник сможет ввести развёрнутый ответ. Автоматическая оценка для него не применяется.</p>'}</section>`).join('')||'<p class="muted">Добавьте вопрос, чтобы продолжить.</p>'}
+function addQuestion(type){questions.push(type==='text'?{type:'text',question:''}:{type:'single',question:'',options:['',''],correct:0});drawQuestions()}
+async function save(){try{const j=await api('save',{id:currentId,title:document.querySelector('#title').value,description:document.querySelector('#description').value,questions});currentId=j.id;notice('Проект сохранён');home()}catch(e){notice(e.message)}}
+async function edit(id){try{const j=await api('get',{},'GET');}catch(e){}try{const r=await fetch('api.php?action=get&id='+id);const j=await r.json();if(!j.ok)throw Error(j.error);editor(j.form)}catch(e){notice(e.message)}}
+async function publish(id){try{await api('publish',{id});notice('Тест опубликован');home()}catch(e){notice(e.message)}}
+async function removeForm(id){if(!confirm('Удалить проект и все его ответы?'))return;try{await api('delete',{id});home()}catch(e){notice(e.message)}}
+function copyLink(token){const url=location.origin+location.pathname+'?token='+token;navigator.clipboard?.writeText(url).then(()=>notice('Ссылка скопирована')).catch(()=>prompt('Скопируйте ссылку:',url))}
+async function results(id){try{const r=await fetch('api.php?action=results&id='+id),j=await r.json();if(!j.ok)throw Error(j.error);app.innerHTML=`<button class="ghost" onclick="home()">← Назад</button><h1>Результаты: ${esc(j.form.title)}</h1><section class="panel"><div class="table-wrap"><table><thead><tr><th>Участник</th><th>Баллы</th><th>Дата</th></tr></thead><tbody>${j.attempts.map(a=>`<tr><td>${esc(a.participant||'Анонимно')}</td><td>${a.score} / ${a.max_score}</td><td>${new Date(a.created_at).toLocaleString('ru-RU')}</td></tr>`).join('')||'<tr><td colspan="3">Ответов пока нет</td></tr>'}</tbody></table></div></section>`}catch(e){notice(e.message)}}
+async function publicPage(){const token=new URLSearchParams(location.search).get('token');try{const r=await fetch('api.php?action=public&token='+encodeURIComponent(token)),j=await r.json();if(!j.ok)throw Error(j.error);const f=j.form;app.innerHTML=`<section class="panel public-form"><div class="eyebrow">LAVENDER · ТЕСТ / ОПРОС</div><h1>${esc(f.title)}</h1><p class="muted">${esc(f.description)}</p><form id="answerForm"><label>Ваше имя (необязательно)<input name="participant" placeholder="Имя"></label>${f.questions.map((q,i)=>`<div class="public-q"><h3>${i+1}. ${esc(q.question)}</h3>${q.type==='text'?`<textarea name="a${i}" rows="3" placeholder="Ваш ответ"></textarea>`:q.options.map((o,k)=>`<label class="answer"><input type="radio" name="a${i}" value="${k}"> ${esc(o)}</label>`).join('')}</div>`).join('')}<button class="primary wide">Отправить ответы</button></form></section>`;
+document.querySelector('#answerForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),answers={};f.questions.forEach((q,i)=>{const v=fd.get('a'+i);if(v!==null)answers[i]=q.type==='single'?Number(v):String(v)});try{const res=await api('submit',{token,participant:fd.get('participant'),answers});app.innerHTML=`<section class="panel auth"><div class="success">✓</div><h1>Ответ отправлен!</h1><p class="muted">${res.max_score?`Ваш результат: ${res.score} из ${res.max_score}`:'Спасибо за участие.'}</p></section>`}catch(x){notice(x.message)}};
+}catch(e){app.innerHTML=`<section class="panel"><h1>Опрос недоступен</h1><p>${esc(e.message)}</p></section>`}}
+boot();
+</script>
+</body></html>
