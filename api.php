@@ -13,6 +13,7 @@ $pdo->exec('CREATE DATABASE IF NOT EXISTS quiz_builder CHARACTER SET utf8mb4'); 
 $pdo->exec('CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY, login VARCHAR(50) UNIQUE, pass VARCHAR(255))');
 $pdo->exec('CREATE TABLE IF NOT EXISTS forms(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, title VARCHAR(200), type VARCHAR(10), status VARCHAR(10) DEFAULT \'draft\', duration INT DEFAULT 0, token VARCHAR(16) UNIQUE, questions MEDIUMTEXT)');
 $pdo->exec('CREATE TABLE IF NOT EXISTS attempts(id INT AUTO_INCREMENT PRIMARY KEY, form_id INT, code VARCHAR(32) UNIQUE, ends_at INT NULL, done TINYINT DEFAULT 0, score INT DEFAULT 0, max_score INT DEFAULT 0, answers MEDIUMTEXT)');
+try { $pdo->exec('ALTER TABLE forms ADD COLUMN partial TINYINT DEFAULT 0'); } catch (Throwable $e) {}   // частичный балл (колонка добавляется один раз)
 $in = json_decode(file_get_contents('php://input'), true) ?: []; $a = $_GET['a'] ?? '';
 
 function q($sql, $p = []) { global $pdo; $s = $pdo->prepare($sql); $s->execute($p); return $s; }   // подготовленные запросы: защита от SQL-инъекций
@@ -59,7 +60,7 @@ function cleanq($qs, $type) {   // проверка вопросов автор�
     }
     return $o;
 }
-function grade($qs, $an, $type) {   // сервер сам сверяет ответы с ключами; частичного балла нет
+function grade($qs, $an, $type, $part = 0) {   // сервер сам сверяет ответы с ключами; частичного балла нет
     $bad = fn() => fail('Ответы не соответствуют вопросам');
     if (!is_array($an) || count($an) !== count($qs)) $bad();
     $an = array_values($an); $s = 0; $m = 0;
@@ -74,6 +75,7 @@ function grade($qs, $an, $type) {   // сервер сам сверяет отв
             if (!is_array($a) || count($a) !== $n) $bad();
             foreach ($a as $v) if (!is_int($v) || $v < -1 || $v >= $n) $bad();
             if (array_values($a) === range(0, $n - 1)) $s += $q['points'];
+            elseif ($part) { $ok = 0; foreach (array_values($a) as $i => $v) if ($v === $i) $ok++; $s += intdiv($q['points'] * $ok, $n); }   // частичный балл: доля верных позиций
         }
     }
     return $type === 'test' ? [$s, $m] : [0, 0];
@@ -102,13 +104,13 @@ switch ($a) {
         uid(); $type = ($in['type'] ?? '') === 'survey' ? 'survey' : 'test';
         $title = mb_substr(trim((string)($in['title'] ?? '')), 0, 200); if ($title === '') fail('Введите название');
         $dur = $type === 'test' ? max(0, min(86400, (int)($in['duration'] ?? 0))) : 0;
-        $qs = json_encode(cleanq($in['questions'] ?? [], $type), JSON_UNESCAPED_UNICODE);
+        $qs = json_encode(cleanq($in['questions'] ?? [], $type), JSON_UNESCAPED_UNICODE); $part = $type === 'test' && !empty($in['partial']) ? 1 : 0;
         if (!empty($in['id'])) {
             $f = own($in['id']);
             if (locked($f['id'])) fail('После первого ответа форму менять нельзя. Создайте копию.', 403);   // защита истории результатов
-            q('UPDATE forms SET title=?,type=?,duration=?,questions=? WHERE id=?', [$title, $type, $dur, $qs, $f['id']]); out(['id' => $f['id']]);
+            q('UPDATE forms SET title=?,type=?,duration=?,questions=?,partial=? WHERE id=?', [$title, $type, $dur, $qs, $part, $f['id']]); out(['id' => $f['id']]);
         }
-        q('INSERT INTO forms(user_id,title,type,duration,token,questions) VALUES(?,?,?,?,?,?)', [uid(), $title, $type, $dur, bin2hex(random_bytes(6)), $qs]);
+        q('INSERT INTO forms(user_id,title,type,duration,token,questions,partial) VALUES(?,?,?,?,?,?,?)', [uid(), $title, $type, $dur, bin2hex(random_bytes(6)), $qs, $part]);
         out(['id' => (int)$pdo->lastInsertId()]);
     case 'status':
         $f = own($in['id'] ?? 0); $s = $in['status'] ?? '';
@@ -116,7 +118,7 @@ switch ($a) {
         q('UPDATE forms SET status=? WHERE id=?', [$s, $f['id']]); out(['ok' => 1]);
     case 'copy':   // копия без ответов, у исходной формы результаты остаются
         $f = own($in['id'] ?? 0);
-        q('INSERT INTO forms(user_id,title,type,duration,token,questions) VALUES(?,?,?,?,?,?)', [uid(), mb_substr($f['title'], 0, 185) . ' (копия)', $f['type'], $f['duration'], bin2hex(random_bytes(6)), $f['questions']]);
+        q('INSERT INTO forms(user_id,title,type,duration,token,questions,partial) VALUES(?,?,?,?,?,?,?)', [uid(), mb_substr($f['title'], 0, 185) . ' (копия)', $f['type'], $f['duration'], bin2hex(random_bytes(6)), $f['questions'], (int)$f['partial']]);
         out(['id' => (int)$pdo->lastInsertId()]);
     case 'results':
         $f = own($in['id'] ?? 0); $qs = json_decode($f['questions'], true);
@@ -126,7 +128,13 @@ switch ($a) {
             foreach ($rows as $r) foreach (array_values(json_decode($r['answers'], true) ?: []) as $k => $x) if (isset($v[$k][$x])) $v[$k][$x]++;
             out(['type' => 'survey', 'count' => count($rows), 'questions' => $qs, 'votes' => $v]);
         }
-        out(['type' => 'test', 'count' => count($rows), 'rows' => array_map(fn($r) => ['score' => (int)$r['score'], 'max' => (int)$r['max_score']], $rows)]);
+        $ok = array_fill(0, count($qs), 0);   // сколько участников ответили на каждый вопрос верно
+        foreach ($rows as $r) { $an = array_values(json_decode($r['answers'], true) ?: []);
+            foreach ($qs as $k => $x) { $v = $an[$k] ?? null;
+                $good = $x['type'] === 'single' ? ($v === ($x['correct'] ?? -9)) : (is_array($v) && array_values($v) === range(0, count($x['type'] === 'order' ? $x['items'] : $x['pairs']) - 1));
+                if ($good) $ok[$k]++; } }
+        out(['type' => 'test', 'count' => count($rows), 'rows' => array_map(fn($r) => ['score' => (int)$r['score'], 'max' => (int)$r['max_score']], $rows),
+             'qs' => array_map(fn($x, $k) => ['text' => $x['text'], 'ok' => $ok[$k]], $qs, array_keys($qs))]);
     case 'pub_get':
         $f = pubf($in['token'] ?? '');
         out(['title' => $f['title'], 'type' => $f['type'], 'status' => $f['status'], 'duration' => (int)$f['duration'], 'count' => count(json_decode($f['questions'], true))]);
@@ -144,8 +152,25 @@ switch ($a) {
         $at = q('SELECT * FROM attempts WHERE code=? AND form_id=?', [(string)($in['code'] ?? ''), $f['id']])->fetch(); if (!$at) fail('Попытка не найдена', 404);
         if ($at['done']) fail('Ответ уже отправлен', 409);
         if ($at['ends_at'] !== null && time() > (int)$at['ends_at']) fail('Время вышло', 403);
-        [$s, $m] = grade(json_decode($f['questions'], true), $in['answers'] ?? null, $f['type']);
+        [$s, $m] = grade(json_decode($f['questions'], true), $in['answers'] ?? null, $f['type'], (int)$f['partial']);
         q('UPDATE attempts SET done=1,score=?,max_score=?,answers=? WHERE id=? AND done=0', [$s, $m, json_encode($in['answers']), $at['id']]);
         out($f['type'] === 'test' ? ['score' => $s, 'max' => $m] : ['ok' => 1]);
+    case 'delete':   // удаление формы вместе с ответами (только автор)
+        $f = own($in['id'] ?? 0); q('DELETE FROM attempts WHERE form_id=?', [$f['id']]); q('DELETE FROM forms WHERE id=?', [$f['id']]); out(['ok' => 1]);
+    case 'export':   // выгрузка результатов в CSV: открывается в Excel
+        $f = own($in['id'] ?? $_GET['id'] ?? 0); $qs = json_decode($f['questions'], true);
+        $rows = q('SELECT score,max_score,answers FROM attempts WHERE form_id=? AND done=1 ORDER BY id', [$f['id']])->fetchAll();
+        header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="results-' . $f['id'] . '.csv"');
+        $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF"); $w = fn($r) => fputcsv($o, $r, ';', '"', '');
+        if ($f['type'] === 'test') {
+            $w(['Попытка', 'Баллы', 'Максимум', 'Процент']);
+            foreach ($rows as $i => $r) $w([$i + 1, $r['score'], $r['max_score'], $r['max_score'] ? round($r['score'] / $r['max_score'] * 100) . '%' : '']);
+        } else {
+            $v = []; foreach ($qs as $k => $x) $v[$k] = array_fill(0, count($x['options']), 0);
+            foreach ($rows as $r) foreach (array_values(json_decode($r['answers'], true) ?: []) as $k => $x) if (isset($v[$k][$x])) $v[$k][$x]++;
+            $w(['Вопрос', 'Вариант', 'Голосов']);
+            foreach ($qs as $k => $x) foreach ($x['options'] as $i => $op) $w([$x['text'], $op, $v[$k][$i]]);
+        }
+        exit;
     default: fail('Неизвестное действие', 404);
 }
