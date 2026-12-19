@@ -13,14 +13,36 @@ $pdo->exec('CREATE DATABASE IF NOT EXISTS quiz_builder CHARACTER SET utf8mb4'); 
 $pdo->exec('CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY, login VARCHAR(50) UNIQUE, pass VARCHAR(255))');
 $pdo->exec('CREATE TABLE IF NOT EXISTS forms(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, title VARCHAR(200), type VARCHAR(10), status VARCHAR(10) DEFAULT \'draft\', duration INT DEFAULT 0, token VARCHAR(16) UNIQUE, questions MEDIUMTEXT)');
 $pdo->exec('CREATE TABLE IF NOT EXISTS attempts(id INT AUTO_INCREMENT PRIMARY KEY, form_id INT, code VARCHAR(32) UNIQUE, ends_at INT NULL, done TINYINT DEFAULT 0, score INT DEFAULT 0, max_score INT DEFAULT 0, answers MEDIUMTEXT)');
-try { $pdo->exec('ALTER TABLE forms ADD COLUMN partial TINYINT DEFAULT 0'); } catch (Throwable $e) {}   // частичный балл (колонка добавляется один раз)
+foreach (['ALTER TABLE forms ADD COLUMN partial TINYINT DEFAULT 0', 'ALTER TABLE forms ADD COLUMN closes_at INT NULL', 'ALTER TABLE forms ADD COLUMN max_answers INT DEFAULT 0', 'ALTER TABLE forms ADD COLUMN review TINYINT DEFAULT 1', 'ALTER TABLE users ADD COLUMN name VARCHAR(60) NULL', 'ALTER TABLE users ADD COLUMN avatar VARCHAR(16) NULL'] as $sql) { try { $pdo->exec($sql); } catch (Throwable $e) {} }   // новые колонки добавляются один раз
 $in = json_decode(file_get_contents('php://input'), true) ?: []; $a = $_GET['a'] ?? '';
 
 function q($sql, $p = []) { global $pdo; $s = $pdo->prepare($sql); $s->execute($p); return $s; }   // подготовленные запросы: защита от SQL-инъекций
 function uid() { return $_SESSION['uid'] ?? fail('Войдите в кабинет', 401); }
 function own($id) { $f = q('SELECT * FROM forms WHERE id=? AND user_id=?', [(int)$id, uid()])->fetch(); return $f ?: fail('Форма не найдена', 404); } // править и смотреть может только автор
 function locked($id) { return q('SELECT COUNT(*) FROM attempts WHERE form_id=? AND done=1', [$id])->fetchColumn() > 0; }
-function pubf($t) { $f = q('SELECT * FROM forms WHERE token=? AND status<>\'draft\'', [(string)$t])->fetch(); return $f ?: fail('Форма недоступна', 404); }
+function autoclosed($f) {   // форма закрывается сама: по дате или когда набран лимит ответов
+    return ((int)($f['closes_at'] ?? 0) > 0 && time() >= (int)$f['closes_at'])
+        || ((int)($f['max_answers'] ?? 0) > 0 && q('SELECT COUNT(*) FROM attempts WHERE form_id=? AND done=1', [$f['id']])->fetchColumn() >= (int)$f['max_answers']);
+}
+function pubf($t, $pv = false) {
+    $f = q('SELECT * FROM forms WHERE token=?', [(string)$t])->fetch(); if (!$f) fail('Форма недоступна', 404);
+    if ($pv && isset($_SESSION['uid']) && (int)$f['user_id'] === (int)$_SESSION['uid']) { $f['pv'] = 1; $f['status'] = 'published'; return $f; }   // предпросмотр видит только автор
+    if ($f['status'] === 'draft') fail('Форма недоступна', 404);
+    if ($f['status'] === 'published' && autoclosed($f)) $f['status'] = 'closed';
+    return $f;
+}
+function review($qs, $an) {   // разбор ответов: что ответил участник и как правильно (выдаётся только после отправки)
+    $an = array_values((array)$an); $o = [];
+    foreach ($qs as $k => $q) {
+        $a = $an[$k] ?? null;
+        if ($q['type'] === 'single') { $ok = $a === ($q['correct'] ?? -9); $y = is_int($a) && isset($q['options'][$a]) ? $q['options'][$a] : '—'; $r = $q['options'][$q['correct'] ?? 0] ?? ''; }
+        elseif ($q['type'] === 'order') { $n = count($q['items']); $ok = is_array($a) && array_values($a) === range(0, $n - 1); $y = is_array($a) ? implode(' → ', array_map(fn($i) => $q['items'][$i] ?? '—', $a)) : '—'; $r = implode(' → ', $q['items']); }
+        else { $n = count($q['pairs']); $a = is_array($a) ? array_values($a) : []; $ok = $a === range(0, $n - 1); $y = []; $r = [];
+            foreach ($q['pairs'] as $i => $pr) { $v = $a[$i] ?? -1; $y[] = $pr['l'] . ' → ' . ($q['pairs'][$v]['r'] ?? '—'); $r[] = $pr['l'] . ' → ' . $pr['r']; } $y = implode("\n", $y); $r = implode("\n", $r); }
+        $o[] = ['text' => $q['text'], 'ok' => $ok, 'yours' => $y, 'right' => $r, 'points' => $q['points']];
+    }
+    return $o;
+}
 function mix($arr, $salt) { $l = []; foreach ($arr as $i => $t) $l[] = ['i' => $i, 't' => $t]; usort($l, fn($x, $y) => strcmp(md5($salt . $x['i']), md5($salt . $y['i']))); return $l; }
 function pubq($qs, $code) {   // вопросы для участника: БЕЗ ключей, шаги и пары перемешаны (одинаково для одной попытки)
     $o = [];
@@ -95,9 +117,16 @@ switch ($a) {
         }
         $_SESSION['login'] = $l; out(['login' => $l]);
     case 'logout': session_destroy(); out(['ok' => 1]);
-    case 'me': out(['login' => $_SESSION['login'] ?? null]);
+    case 'me': $u = isset($_SESSION['uid']) ? q('SELECT name,avatar FROM users WHERE id=?', [$_SESSION['uid']])->fetch() : null;
+        out(['login' => $_SESSION['login'] ?? null, 'name' => $u['name'] ?? null, 'avatar' => $u['avatar'] ?? null]);
+    case 'profile_save':   // имя и аватар (аватар — только из списка готовых)
+        $n = mb_substr(trim((string)($in['name'] ?? '')), 0, 40); $av = (string)($in['avatar'] ?? '');
+        if ($av !== '' && !in_array($av, ['🦊','🐱','🐼','🦉','🐙','🦄','🐲','🌸','🚀','🎧','🍀','⭐'], true)) fail('Неверный аватар');
+        q('UPDATE users SET name=?,avatar=? WHERE id=?', [$n !== '' ? $n : null, $av !== '' ? $av : null, uid()]); out(['ok' => 1]);
     case 'list':
-        out(q('SELECT f.id,f.title,f.type,f.status,f.token,f.duration,(SELECT COUNT(*) FROM attempts a WHERE a.form_id=f.id AND a.done=1) cnt FROM forms f WHERE user_id=? ORDER BY id DESC', [uid()])->fetchAll());
+        $L = q('SELECT f.id,f.title,f.type,f.status,f.token,f.duration,f.closes_at,f.max_answers,(SELECT COUNT(*) FROM attempts a WHERE a.form_id=f.id AND a.done=1) cnt FROM forms f WHERE user_id=? ORDER BY id DESC', [uid()])->fetchAll();
+        foreach ($L as &$r) $r['eff'] = $r['status'] === 'published' && autoclosed($r) ? 'closed' : $r['status'];
+        out($L);
     case 'get':
         $f = own($in['id'] ?? 0); $f['questions'] = json_decode($f['questions'], true); $f['locked'] = locked($f['id']); out($f);
     case 'save':
@@ -105,12 +134,14 @@ switch ($a) {
         $title = mb_substr(trim((string)($in['title'] ?? '')), 0, 200); if ($title === '') fail('Введите название');
         $dur = $type === 'test' ? max(0, min(86400, (int)($in['duration'] ?? 0))) : 0;
         $qs = json_encode(cleanq($in['questions'] ?? [], $type), JSON_UNESCAPED_UNICODE); $part = $type === 'test' && !empty($in['partial']) ? 1 : 0;
+        $cl = (int)($in['closes_at'] ?? 0); if ($cl > 0 && $cl <= time()) fail('Дата автозакрытия должна быть в будущем'); if ($cl > time() + 3650 * 86400) $cl = 0;
+        $mx = max(0, min(100000, (int)($in['max_answers'] ?? 0))); $rv = $type === 'test' && !empty($in['review']) ? 1 : 0;
         if (!empty($in['id'])) {
             $f = own($in['id']);
             if (locked($f['id'])) fail('После первого ответа форму менять нельзя. Создайте копию.', 403);   // защита истории результатов
-            q('UPDATE forms SET title=?,type=?,duration=?,questions=?,partial=? WHERE id=?', [$title, $type, $dur, $qs, $part, $f['id']]); out(['id' => $f['id']]);
+            q('UPDATE forms SET title=?,type=?,duration=?,questions=?,partial=?,closes_at=?,max_answers=?,review=? WHERE id=?', [$title, $type, $dur, $qs, $part, $cl ?: null, $mx, $rv, $f['id']]); out(['id' => $f['id']]);
         }
-        q('INSERT INTO forms(user_id,title,type,duration,token,questions,partial) VALUES(?,?,?,?,?,?,?)', [uid(), $title, $type, $dur, bin2hex(random_bytes(6)), $qs, $part]);
+        q('INSERT INTO forms(user_id,title,type,duration,token,questions,partial,closes_at,max_answers,review) VALUES(?,?,?,?,?,?,?,?,?,?)', [uid(), $title, $type, $dur, bin2hex(random_bytes(6)), $qs, $part, $cl ?: null, $mx, $rv]);
         out(['id' => (int)$pdo->lastInsertId()]);
     case 'status':
         $f = own($in['id'] ?? 0); $s = $in['status'] ?? '';
@@ -118,7 +149,7 @@ switch ($a) {
         q('UPDATE forms SET status=? WHERE id=?', [$s, $f['id']]); out(['ok' => 1]);
     case 'copy':   // копия без ответов, у исходной формы результаты остаются
         $f = own($in['id'] ?? 0);
-        q('INSERT INTO forms(user_id,title,type,duration,token,questions,partial) VALUES(?,?,?,?,?,?,?)', [uid(), mb_substr($f['title'], 0, 185) . ' (копия)', $f['type'], $f['duration'], bin2hex(random_bytes(6)), $f['questions'], (int)$f['partial']]);
+        q('INSERT INTO forms(user_id,title,type,duration,token,questions,partial,max_answers,review) VALUES(?,?,?,?,?,?,?,?,?)', [uid(), mb_substr(trim(preg_replace('/(\s*\(копия\))+$/u', '', $f['title'])), 0, 185) . ' (копия)', $f['type'], $f['duration'], bin2hex(random_bytes(6)), $f['questions'], (int)$f['partial'], (int)$f['max_answers'], (int)$f['review']]);
         out(['id' => (int)$pdo->lastInsertId()]);
     case 'results':
         $f = own($in['id'] ?? 0); $qs = json_decode($f['questions'], true);
@@ -136,25 +167,28 @@ switch ($a) {
         out(['type' => 'test', 'count' => count($rows), 'rows' => array_map(fn($r) => ['score' => (int)$r['score'], 'max' => (int)$r['max_score']], $rows),
              'qs' => array_map(fn($x, $k) => ['text' => $x['text'], 'ok' => $ok[$k]], $qs, array_keys($qs))]);
     case 'pub_get':
-        $f = pubf($in['token'] ?? '');
+        $f = pubf($in['token'] ?? '', !empty($in['preview']));
         out(['title' => $f['title'], 'type' => $f['type'], 'status' => $f['status'], 'duration' => (int)$f['duration'], 'count' => count(json_decode($f['questions'], true))]);
     case 'pub_start':
-        $f = pubf($in['token'] ?? ''); if ($f['status'] !== 'published') fail('Приём ответов закрыт', 403);
+        $pv = !empty($in['preview']); $f = pubf($in['token'] ?? '', $pv); if ($f['status'] !== 'published') fail('Приём ответов закрыт', 403);
+        if ($pv) out(['code' => 'preview', 'left' => $f['duration'] > 0 ? (int)$f['duration'] : null, 'questions' => pubq(json_decode($f['questions'], true), 'preview')]);   // предпросмотр: попытка не создаётся
         $at = !empty($in['code']) ? q('SELECT * FROM attempts WHERE code=? AND form_id=?', [(string)$in['code'], $f['id']])->fetch() : null;
-        if ($at && $at['done']) out($f['type'] === 'test' ? ['done' => 1, 'score' => (int)$at['score'], 'max' => (int)$at['max_score']] : ['done' => 1]);
+        if ($at && $at['done']) out($f['type'] === 'test' ? ['done' => 1, 'score' => (int)$at['score'], 'max' => (int)$at['max_score']] + ($f['review'] ? ['review' => review(json_decode($f['questions'], true), json_decode($at['answers'], true))] : []) : ['done' => 1]);
         if (!$at) {   // время окончания сохраняет СЕРВЕР, обновление страницы отсчёт не сбрасывает
             $code = bin2hex(random_bytes(8)); $end = $f['duration'] > 0 ? time() + (int)$f['duration'] : null;
             q('INSERT INTO attempts(form_id,code,ends_at) VALUES(?,?,?)', [$f['id'], $code, $end]); $at = ['code' => $code, 'ends_at' => $end];
         }
         out(['code' => $at['code'], 'left' => $at['ends_at'] !== null ? max(0, (int)$at['ends_at'] - time()) : null, 'questions' => pubq(json_decode($f['questions'], true), $at['code'])]);
     case 'pub_submit':
-        $f = pubf($in['token'] ?? ''); if ($f['status'] !== 'published') fail('Приём ответов закрыт', 403);   // закрытая форма не принимает ответы даже из старой вкладки
+        $pv = !empty($in['preview']); $f = pubf($in['token'] ?? '', $pv); if ($f['status'] !== 'published') fail('Приём ответов закрыт', 403);   // закрытая форма не принимает ответы даже из старой вкладки
+        if ($pv) { [$s, $m] = grade(json_decode($f['questions'], true), $in['answers'] ?? null, $f['type'], (int)$f['partial']);   // предпросмотр: оцениваем, но ничего не сохраняем
+            out($f['type'] === 'test' ? ['score' => $s, 'max' => $m, 'review' => review(json_decode($f['questions'], true), $in['answers'])] : ['ok' => 1]); }
         $at = q('SELECT * FROM attempts WHERE code=? AND form_id=?', [(string)($in['code'] ?? ''), $f['id']])->fetch(); if (!$at) fail('Попытка не найдена', 404);
         if ($at['done']) fail('Ответ уже отправлен', 409);
         if ($at['ends_at'] !== null && time() > (int)$at['ends_at']) fail('Время вышло', 403);
         [$s, $m] = grade(json_decode($f['questions'], true), $in['answers'] ?? null, $f['type'], (int)$f['partial']);
         q('UPDATE attempts SET done=1,score=?,max_score=?,answers=? WHERE id=? AND done=0', [$s, $m, json_encode($in['answers']), $at['id']]);
-        out($f['type'] === 'test' ? ['score' => $s, 'max' => $m] : ['ok' => 1]);
+        out($f['type'] === 'test' ? ['score' => $s, 'max' => $m] + ($f['review'] ? ['review' => review(json_decode($f['questions'], true), $in['answers'])] : []) : ['ok' => 1]);
     case 'passwd':   // смена пароля из профиля
         $u = q('SELECT * FROM users WHERE id=?', [uid()])->fetch(); $np = (string)($in['new'] ?? '');
         if (!$u || !password_verify((string)($in['old'] ?? ''), $u['pass'])) fail('Текущий пароль неверный', 403);
