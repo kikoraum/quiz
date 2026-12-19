@@ -1,47 +1,72 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Конструктор тестов и опросов</title>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><title>Конструктор тестов и опросов</title>
 <style>
-:root{--p:#8B7CFF;--p2:#FF7AC8;--bg:#0F0D1F;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--tx:#EEEAFF;--mu:#A9A3CC;--g:rgba(255,255,255,.1);--in:rgba(255,255,255,.07)}
-[data-theme=light]{--bg:#F4F1FF;--card:rgba(255,255,255,.82);--line:rgba(90,70,200,.16);--tx:#241F45;--mu:#6A648F;--g:rgba(110,90,230,.12);--in:#fff}
-*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;color:var(--tx);min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,#3b2a8f66,transparent),radial-gradient(800px 500px at 100% 0,#ff7ac833,transparent),var(--bg)}
-.w{max-width:900px;margin:0 auto;padding:24px 16px}
-.c{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px);border-radius:26px;padding:22px;margin:14px 0;animation:up .5s both;transition:transform .2s,border-color .2s}
-.c:hover{transform:translateY(-2px);border-color:#8b7cff88}@keyframes up{from{opacity:0;transform:translateY(14px)}}
-h1,h2,h3{margin:.3em 0}h1{background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
-input,select{width:100%;padding:11px 15px;margin:4px 0;border:1px solid var(--line);border-radius:16px;font:inherit;background:var(--in);color:var(--tx)}select option{color:#222}
-input[type=radio],input[type=checkbox]{width:auto;accent-color:var(--p)}
-button{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:0;border-radius:50px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;margin:3px;transition:transform .15s,box-shadow .15s}
-button:hover{transform:translateY(-2px);box-shadow:0 8px 22px #8b7cff55}button.g{background:var(--g);color:var(--tx)}button.d{background:rgba(255,90,110,.18);color:#ff8a9a}
-.row{display:flex;gap:8px;align-items:center}label.row{color:var(--tx)}
-.t{display:inline-block;padding:3px 12px;border-radius:50px;background:rgba(139,124,255,.2);font-size:.8rem;color:#cfc8ff}
-.err{color:#ff8a9a}.ok{color:#7ee2a8}small,label,p{color:var(--mu)}.big{font-size:2.4rem;font-weight:800;text-align:center;color:var(--tx)}
-.bar{height:10px;background:var(--g);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--p2));transition:width .8s}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.stat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;text-align:center;color:var(--mu);animation:up .5s both}.stat b{display:block;font-size:2rem;color:var(--tx)}
-.ov{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:9}.ov>div{background:#fff;color:#222;border-radius:26px;padding:26px;text-align:center}.ov h3,.ov p{color:#222}
-.ring{width:150px;height:150px;border-radius:50%;margin:16px auto;display:grid;place-items:center;position:relative;background:conic-gradient(var(--p2) calc(var(--p)*1%),rgba(255,255,255,.12) 0)}
-.ring::before{content:'';position:absolute;inset:12px;background:var(--bg);border-radius:50%}.ring span{position:relative;font-size:2rem;font-weight:800}
+:root{--p:#7C5CFF;--p2:#FF6FB5;--p3:#2DD4FF;--bg:#0B0A1A;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.12);--tx:#F1EEFF;--mu:#A7A1CE;--g:rgba(255,255,255,.09);--in:rgba(255,255,255,.06);--sh:0 20px 50px -20px rgba(0,0,0,.6);--ok:#4ADE9B;--bad:#FF7A93;--r:22px}
+[data-theme=light]{--bg:#F6F3FF;--card:rgba(255,255,255,.74);--card2:#fff;--line:rgba(110,90,230,.16);--tx:#1F1A44;--mu:#6B6592;--g:rgba(124,92,255,.10);--in:#fff;--sh:0 24px 50px -26px rgba(92,64,220,.45);--ok:#16A36A;--bad:#E5385A}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:'Inter','Segoe UI',system-ui,Arial,sans-serif;color:var(--tx);min-height:100vh;background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before,body::after{content:'';position:fixed;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.55;pointer-events:none;animation:float 18s ease-in-out infinite alternate}
+body::before{width:520px;height:520px;left:-140px;top:-120px;background:radial-gradient(circle,var(--p),transparent 70%)}
+body::after{width:560px;height:560px;right:-160px;top:18%;background:radial-gradient(circle,var(--p2),transparent 70%);animation-delay:-6s}
+[data-theme=light] body::before,[data-theme=light] body::after{opacity:.32}
+@keyframes float{to{transform:translate(60px,70px) scale(1.12)}}
+.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--line)}
+.top div{max-width:900px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em}
+.top i{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;font-style:normal;background:linear-gradient(135deg,var(--p),var(--p2));box-shadow:0 8px 20px -6px var(--p)}
+.top span{background:linear-gradient(90deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top small{margin-left:auto;font-weight:500;color:var(--mu)}
+.w{max-width:900px;margin:0 auto;padding:26px 16px 90px}
+.c{position:relative;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:var(--r);padding:24px;margin:16px 0;box-shadow:var(--sh);animation:up .55s cubic-bezier(.2,.8,.2,1) both;transition:transform .25s,border-color .25s,box-shadow .25s}
+.c:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--p) 55%,transparent)}
+@keyframes up{from{opacity:0;transform:translateY(18px) scale(.985)}}
+h1,h2,h3{margin:.25em 0;letter-spacing:-.02em;line-height:1.15}h2{font-size:1.45rem}
+h1{font-size:2rem;background:linear-gradient(90deg,var(--p),var(--p2) 60%,var(--p3));-webkit-background-clip:text;background-clip:text;color:transparent}
+input,select{width:100%;padding:13px 16px;margin:5px 0;border:1.5px solid var(--line);border-radius:14px;font:inherit;background:var(--in);color:var(--tx);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+input:hover,select:hover{border-color:color-mix(in srgb,var(--p) 40%,var(--line))}
+input:focus,select:focus{border-color:var(--p);box-shadow:0 0 0 4px color-mix(in srgb,var(--p) 22%,transparent)}
+input::placeholder{color:var(--mu);opacity:.7}select option{color:#222}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;padding:0;margin:0 6px 0 0;flex:none;accent-color:var(--p);box-shadow:none}
+button{position:relative;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:0;border-radius:14px;padding:11px 20px;font:inherit;font-weight:650;cursor:pointer;margin:4px 4px 4px 0;box-shadow:0 10px 24px -10px var(--p);transition:transform .18s,box-shadow .18s,filter .18s}
+button:hover{transform:translateY(-2px);box-shadow:0 16px 30px -10px var(--p);filter:brightness(1.06)}button:active{transform:translateY(0) scale(.97)}
+button.g{background:var(--g);color:var(--tx);box-shadow:none;border:1px solid var(--line)}button.g:hover{background:var(--card2);box-shadow:0 10px 22px -14px #000}
+button.d{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);box-shadow:none;border:1px solid color-mix(in srgb,var(--bad) 30%,transparent)}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--p3) 70%,transparent);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>input:not([type=radio]):not([type=checkbox]){flex:1;min-width:120px}label.row{color:var(--tx)}
+.t{display:inline-block;padding:4px 12px;border-radius:50px;background:color-mix(in srgb,var(--p) 16%,transparent);border:1px solid color-mix(in srgb,var(--p) 28%,transparent);font-size:.78rem;font-weight:600;color:var(--tx);margin:2px 2px 2px 0}
+.err{color:var(--bad);font-weight:500}.ok{color:var(--ok)}small,label,p{color:var(--mu);line-height:1.55}
+.big{font-size:2.6rem;font-weight:800;text-align:center;color:var(--tx);letter-spacing:-.03em}
+.bar{height:10px;background:var(--g);border-radius:9px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--p),var(--p2),var(--p3));background-size:200% 100%;animation:sh 3s linear infinite;transition:width .8s cubic-bezier(.2,.8,.2,1)}@keyframes sh{to{background-position:-200% 0}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 10px;text-align:center;color:var(--mu);font-size:.85rem;box-shadow:var(--sh);animation:up .55s both;backdrop-filter:blur(14px)}
+.stat b{display:block;font-size:2.2rem;line-height:1.1;font-weight:800;background:linear-gradient(135deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat:nth-child(2){animation-delay:.08s}.stat:nth-child(3){animation-delay:.16s}
+.ov{position:fixed;inset:0;background:rgba(10,8,30,.62);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:90;animation:fade .2s both}@keyframes fade{from{opacity:0}}
+.ov>div{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:26px;padding:28px;text-align:center;box-shadow:0 40px 80px -30px #000;animation:pop .3s cubic-bezier(.2,1.2,.3,1) both}@keyframes pop{from{opacity:0;transform:scale(.9)}}
+.ov h3{color:var(--tx);margin-bottom:12px}.ov p{color:var(--mu)}.ov input{background:var(--in);color:var(--tx)}
+.ov>div{min-width:290px;max-width:92vw}.ov .av{margin:8px auto;width:68px;height:68px;font-size:1.7rem}
+.ring{width:170px;height:170px;border-radius:50%;margin:18px auto;display:grid;place-items:center;position:relative;background:conic-gradient(var(--p2) calc(var(--p)*1%),var(--g) 0);box-shadow:0 0 60px -10px var(--p)}
+.ring::before{content:'';position:absolute;inset:14px;background:var(--bg);border-radius:50%}.ring span{position:relative;font-size:2.2rem;font-weight:800}
 .cf{position:fixed;top:-14px;width:9px;height:14px;border-radius:3px;animation:fall 3s linear forwards;z-index:99}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
-.live{animation:pulse 1.5s infinite}@keyframes pulse{50%{opacity:.4}}
-.av{width:42px;height:42px;border-radius:50%;padding:0;display:grid;place-items:center;font-weight:800;margin:0}
-#th{position:fixed;bottom:16px;right:16px;z-index:50;width:46px;height:46px;padding:0;font-size:1.2rem}
-.ov input{color:#222;background:#f3f0ff;border-color:#ddd}.ov .av{margin:6px auto;width:64px;height:64px;font-size:1.6rem}.ov>div{min-width:280px;max-width:92vw}
-.hero{text-align:center;padding:36px 0 10px}.hx{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;margin:0 0 .3em}
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.feat .c{margin:0;text-align:center;font-size:1.8rem}.feat b{display:block;font-size:1rem;color:var(--tx)}.feat p{font-size:.9rem;margin:.3em 0 0}
-body{font-family:'Manrope','Segoe UI',Arial,sans-serif}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:14px 22px;background:var(--card);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);font-weight:800;letter-spacing:.03em}
-.top i{font-style:normal;font-size:1.3rem;background:linear-gradient(135deg,var(--p),var(--p2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.blob{position:fixed;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.4;animation:drift 14s ease-in-out infinite alternate}
-.b1{width:420px;height:420px;background:var(--p);top:-120px;left:-100px}.b2{width:380px;height:380px;background:var(--p2);bottom:-120px;right:-80px;animation-delay:-6s}
-@keyframes drift{to{transform:translate(60px,40px) scale(1.15)}}
-@media(prefers-reduced-motion:reduce){.blob{animation:none}}
-button{padding:11px 22px}.c{box-shadow:0 10px 30px rgba(60,40,140,.10)}h1{letter-spacing:-.02em}
-.opt{padding:13px 18px;border:1px solid var(--line);border-radius:18px;margin:8px 0;cursor:pointer;transition:.18s;color:var(--tx)}
-.opt:hover{border-color:var(--p);transform:translateX(4px)}.opt:has(input:checked){background:linear-gradient(135deg,rgba(139,124,255,.25),rgba(255,122,200,.2));border-color:var(--p)}
-.opt input{transform:scale(1.25)}
-.qn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:800;margin-right:6px}
-button[data-act=sub],button[data-act=start]{width:100%;font-size:1.1rem;padding:15px}
-select{cursor:pointer}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"></head><body><header class="top"><i>✦</i> QuizLab</header><div class="blob b1"></div><div class="blob b2"></div><div class="w" id="app"></div>
+.live{animation:pulse 1.5s infinite}@keyframes pulse{50%{opacity:.45}}
+.av{width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;font-weight:800;margin:0}
+#th{position:fixed;bottom:18px;right:18px;z-index:50;width:48px;height:48px;padding:0;font-size:1.2rem;border-radius:50%;backdrop-filter:blur(10px)}
+.hero{text-align:center;padding:44px 0 14px}.hx{font-size:clamp(2.2rem,7vw,3.8rem);line-height:1.05;margin:0 0 .35em;font-weight:800}.hero p{font-size:1.08rem;max-width:520px;margin:0 auto}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.feat .c{margin:0;text-align:center;font-size:2rem;padding:22px 16px}.feat b{display:block;font-size:1rem;color:var(--tx);margin-top:6px}.feat p{font-size:.88rem;margin:.35em 0 0}
+/* вопросы участника и редактора */
+#app{counter-reset:qn}#app>.c:has(>b:first-child+#q0),#app>.c:has(>b+span+div[id^=q]),#app>.c:has(>div[id^=q]){counter-increment:qn}
+.c>div[id^=q]{margin-top:10px}
+label.row{padding:11px 14px;margin:6px 0;border:1.5px solid var(--line);border-radius:14px;background:var(--in);cursor:pointer;transition:all .18s}
+label.row:hover{border-color:var(--p);transform:translateX(3px)}
+label.row:has(input:checked){border-color:var(--p);background:color-mix(in srgb,var(--p) 14%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 14%,transparent)}
+.c:has(#tm){position:sticky;top:62px;z-index:15;text-align:center;padding:14px 20px;margin-top:0}
+.c:has(#tm) h1{font-size:1.4rem}.c:has(#tm) .bar{margin:8px 0 4px}
+#tm{font-variant-numeric:tabular-nums;font-size:2rem;font-weight:800;color:var(--tx);letter-spacing:.02em}
+@media(max-width:560px){.stats{gap:8px}.stat b{font-size:1.7rem}.c{padding:18px}.w{padding-top:16px}h1{font-size:1.6rem}.top small{display:none}}
+.row>select{width:auto;flex:1;min-width:140px}
+.row>input[type=number]{flex:none!important;width:90px!important;min-width:0}
+.row>b{flex:none}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body><header class="top"><div><i>✦</i><span>Quiz Builder</span><small>Конструктор тестов и опросов</small></div></header><div class="w" id="app"></div>
 <script>
 document.documentElement.dataset.theme=localStorage.theme||'light';
 const tb=document.createElement('button');tb.id='th';tb.className='g';tb.title='Тема';const ti=()=>tb.textContent=document.documentElement.dataset.theme=='light'?'🌙':'☀️';ti();
@@ -52,9 +77,8 @@ const $=s=>document.querySelector(s),app=$('#app'),tok=new URLSearchParams(locat
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // экранирование: защита от XSS
 async function api(a,d={}){const r=await fetch('api.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});let j;try{j=await r.json()}catch(e){throw new Error('Сервер ответил не так: проверьте PHP и MySQL в Open Server')}if(j.error)throw new Error(j.error);return j}
 const E=x=>{const e=$('#e');e?e.innerHTML=`<p class="err">${h(x.message)}</p>`:alert(x.message)};
-const NQ={multi:()=>({type:'multi',text:'',points:1,options:['',''],correct:[0]}),single:()=>({type:'single',text:'',points:1,options:['',''],correct:0}),order:()=>({type:'order',text:'',points:1,items:['','']}),match:()=>({type:'match',text:'',points:1,pairs:[{l:'',r:''},{l:'',r:''}]})};
-const toLoc=ts=>{if(!ts)return'';const d=new Date(ts*1000),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
-const arr=q=>q.type=='single'||q.type=='multi'?q.options:q.type=='order'?q.items:q.pairs;
+const NQ={single:()=>({type:'single',text:'',points:1,options:['',''],correct:0}),order:()=>({type:'order',text:'',points:1,items:['','']}),match:()=>({type:'match',text:'',points:1,pairs:[{l:'',r:''},{l:'',r:''}]})};
+const arr=q=>q.type=='single'?q.options:q.type=='order'?q.items:q.pairs;
 let rt=null,mv=new Set(),F=null,P=null,Q=[],A=[],code=null,deadline=0,timer=null,left=null;
 
 /* ===== Кабинет автора ===== */
@@ -63,7 +87,7 @@ async function author(){clearInterval(rt);const m=await api('me');if(!m.login)re
  <div class="c"><h2>Вход в кабинет автора</h2><input id="lg" placeholder="Логин"><input id="pw" type="password" placeholder="Пароль (от 6 символов)"><div id="e"></div><button data-act="login">Войти</button><button class="g" data-act="reg">Регистрация</button></div>`;
  const L=await api('list');window.PF={login:m.login,n:L.length,a:L.reduce((s,f)=>s+ +f.cnt,0)};const S={draft:'Черновик',published:'Опубликована',closed:'Закрыта'};
  app.innerHTML=`<div class="c"><div class="row"><h1 style="flex:1">Мои формы</h1><button class="av" data-act="prof" title="Профиль">${h(m.login[0].toUpperCase())}</button></div><button data-act="new">+ Создать</button></div><div class="stats"><div class="stat"><b>${L.length}</b>форм</div><div class="stat"><b>${L.filter(f=>f.status=='published').length}</b>опубликовано</div><div class="stat"><b>${L.reduce((s,f)=>s+ +f.cnt,0)}</b>ответов</div></div>`+
- (L.map(f=>`<div class="c"><b>${h(f.title)}</b> <span class="t">${f.type=='test'?'Тест':'Опрос'}</span> <span class="t">${S[f.status]}</span> <span class="t">ответов: ${f.cnt}</span>${f.closes_at&&f.status=='published'?` <span class="t">⏰ закроется ${new Date(f.closes_at*1000).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>`:''}<br>
+ (L.map(f=>`<div class="c"><b>${h(f.title)}</b> <span class="t">${f.type=='test'?'Тест':'Опрос'}</span> <span class="t">${S[f.status]}</span> <span class="t">ответов: ${f.cnt}</span><br>
  <button class="g" data-act="edit" data-id="${f.id}">Редактировать</button>
  ${f.status=='draft'?`<button data-act="st" data-st="published" data-id="${f.id}">Опубликовать</button>`:''}
  ${f.status=='published'?`<button data-act="st" data-st="closed" data-id="${f.id}">Закрыть приём</button>`:''}
@@ -71,21 +95,20 @@ async function author(){clearInterval(rt);const m=await api('me');if(!m.login)re
  <button class="d" data-act="del" data-id="${f.id}" data-n="${h(f.title)}">Удалить</button>${f.cnt>0?`<button class="g" data-act="xl" data-id="${f.id}">Excel</button>`:''}
  ${f.status!='draft'?`<div class="row" style="margin-top:8px"><input readonly onclick="this.select()" value="${h(location.origin+location.pathname+'?f='+f.token)}"><button class="g" data-act="cl">Копировать</button><button class="g" data-act="qr">QR</button></div>`:''}</div>`).join('')||'<div class="c">Форм пока нет</div>')}
 function body(q,k,s){const P='questions.'+k+'.',del=i=>`<button class="d" data-act="do" data-k="${k}" data-i="${i}">×</button>`;
- if(q.type=='single'||q.type=='multi')return q.options.map((o,i)=>`<div class="row">${s?'':q.type=='multi'?`<input type="checkbox" data-mc="${k}" data-ix="${i}" ${q.correct.includes(i)?'checked':''} title="Правильный ответ">`:`<input type="radio" name="r${k}" data-p="${P}correct" data-i value="${i}" ${q.correct===i?'checked':''} title="Правильный ответ">`}<input data-p="${P}options.${i}" placeholder="Вариант ${i+1}" value="${h(o)}">${del(i)}</div>`).join('')+`<button class="g" data-act="ao" data-k="${k}">+ Вариант</button>`;
+ if(q.type=='single')return q.options.map((o,i)=>`<div class="row">${s?'':`<input type="radio" name="r${k}" data-p="${P}correct" data-i value="${i}" ${q.correct===i?'checked':''} title="Правильный ответ">`}<input data-p="${P}options.${i}" placeholder="Вариант ${i+1}" value="${h(o)}">${del(i)}</div>`).join('')+`<button class="g" data-act="ao" data-k="${k}">+ Вариант</button>`;
  if(q.type=='order')return '<small>Шаги в ПРАВИЛЬНОМ порядке. Участнику они покажутся перемешанными.</small>'+q.items.map((o,i)=>`<div class="row"><b>${i+1}.</b><input data-p="${P}items.${i}" value="${h(o)}">${del(i)}</div>`).join('')+`<button class="g" data-act="ao" data-k="${k}">+ Шаг</button>`;
  return '<small>Правильные пары.</small>'+q.pairs.map((o,i)=>`<div class="row"><input data-p="${P}pairs.${i}.l" placeholder="Элемент" value="${h(o.l)}"><span>↔</span><input data-p="${P}pairs.${i}.r" placeholder="Соответствие" value="${h(o.r)}">${del(i)}</div>`).join('')+`<button class="g" data-act="ao" data-k="${k}">+ Пара</button>`}
 function editor(){const s=F.type=='survey',O=(v,t,c)=>`<option value="${v}" ${c==v?'selected':''}>${t}</option>`;
  app.innerHTML=`<div class="c"><h2>${F.id?'Редактирование':'Новая форма'}</h2><input data-p="title" placeholder="Название" value="${h(F.title)}"><select data-p="type" data-r>${O('test','Тест',F.type)+O('survey','Опрос',F.type)}</select>
- <label>Закрыть приём автоматически (необязательно)</label><input type="datetime-local" data-p="cl" value="${F.cl||''}">
- ${s?'':`<label>Длительность, минут (0 — без таймера)</label><input type="number" min="0" step="0.5" data-p="min" data-f value="${F.min}"><label class="row"><input type="checkbox" style="width:auto" data-p="partial" ${F.partial?'checked':''}> Частичный балл за «порядок», «пары» и «несколько ответов»</label><label class="row"><input type="checkbox" style="width:auto" data-p="one_try" ${F.one_try?'checked':''}> Одна попытка на имя (имя обязательно)</label><label class="row"><input type="checkbox" style="width:auto" data-p="review" ${F.review?'checked':''}> Показывать разбор ответов после теста</label>`}</div>`+
- F.questions.map((q,k)=>`<div class="c"><div class="row"><b>№${k+1}</b>${s?'':`<select data-q="${k}" data-r>${O('single','Один вариант',q.type)+O('multi','Несколько ответов',q.type)+O('order','Порядок действий',q.type)+O('match','Сопоставление пар',q.type)}</select><input type="number" min="1" max="100" style="width:90px" data-p="questions.${k}.points" data-i value="${q.points}" title="Баллы">`}<button class="d" data-act="dq" data-k="${k}">×</button></div><input data-p="questions.${k}.text" placeholder="Текст вопроса" value="${h(q.text)}">${s?'':`<input data-p="questions.${k}.note" placeholder="Пояснение для разбора (необязательно)" value="${h(q.note||'')}">`}${body(q,k,s)}</div>`).join('')+
+ ${s?'':`<label>Длительность, минут (0 — без таймера)</label><input type="number" min="0" step="0.5" data-p="min" data-f value="${F.min}"><label class="row"><input type="checkbox" style="width:auto" data-p="partial" ${F.partial?'checked':''}> Частичный балл за «порядок» и «пары»</label>`}</div>`+
+ F.questions.map((q,k)=>`<div class="c"><div class="row"><b>№${k+1}</b>${s?'':`<select data-q="${k}" data-r>${O('single','Один вариант',q.type)+O('order','Порядок действий',q.type)+O('match','Сопоставление пар',q.type)}</select><input type="number" min="1" max="100" style="width:90px" data-p="questions.${k}.points" data-i value="${q.points}" title="Баллы">`}<button class="d" data-act="dq" data-k="${k}">×</button></div><input data-p="questions.${k}.text" placeholder="Текст вопроса" value="${h(q.text)}">${body(q,k,s)}</div>`).join('')+
  `<div class="c"><button class="g" data-act="aq">+ Вопрос</button><button data-act="save">Сохранить</button><button class="g" data-act="back">Назад</button><div id="e"></div></div>`}
 async function results(id){const r=await api('results',{id}),T=r.type=='test',bar=(t,p)=>`<div>${t}</div><div class="bar"><i style="width:${p}%"></i></div>`;clearInterval(rt);
  let b=`<div class="c"><button class="g" data-act="back">← Назад</button> <span class="t live">● онлайн · обновляется само</span><h2>Результаты</h2></div>`;
  if(T){const avg=r.rows.length?Math.round(r.rows.reduce((s,x)=>s+(x.max?x.score/x.max:0),0)/r.rows.length*100):0;
   b+=`<div class="stats"><div class="stat"><b>${r.count}</b>ответов</div><div class="stat"><b>${avg}%</b>средний результат</div><div class="stat"><b>${Math.max(0,...r.rows.map(x=>x.score))}</b>лучший балл</div></div>
   <div class="c"><h3>Аналитика по вопросам</h3>${r.qs.map((q,k)=>bar(`${k+1}. ${h(q.text)} — <b>${r.count?Math.round(q.ok/r.count*100):0}%</b> ответили верно`,r.count?q.ok/r.count*100:0)).join('')}</div>
-  <div class="c"><h3>Рейтинг участников</h3>${[...r.rows].sort((x,y)=>y.score-x.score).map((x,i)=>`<div class="row" style="padding:4px 0"><span style="width:2.2rem">${['🥇','🥈','🥉'][i]||i+1}</span><span style="flex:1">${h(x.name||'Аноним')}</span><b>${x.score} из ${x.max}</b><small>${h(x.at)}</small></div>`).join('')||'<p>Пока никто не отвечал</p>'}</div>`}
+  <div class="c"><h3>Попытки</h3>${r.rows.map((x,i)=>`<div>Попытка ${i+1}: <b>${x.score} из ${x.max}</b></div>`).join('')||'<p>Пока никто не отвечал</p>'}</div>`}
  else b+=`<div class="stats"><div class="stat"><b>${r.count}</b>ответов</div></div><div class="c">${r.questions.map((q,k)=>`<h3>${h(q.text)}</h3>`+q.options.map((o,i)=>{const n=r.votes[k][i];return bar(`${h(o)} — <b>${n}</b>`,r.count?n/r.count*100:0)}).join('')).join('')}</div>`;
  app.innerHTML=b;rt=setInterval(()=>results(id).catch(()=>{}),3000)}
 
@@ -93,24 +116,23 @@ async function results(id){const r=await api('results',{id}),T=r.type=='test',ba
 async function pub(){app.innerHTML='<div class="c"><p>Загрузка…</p></div>';try{P=await api('pub_get',{token:tok});
  if(P.status!='published')return app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1><p class="err">Приём ответов закрыт</p></div>`;
  if(localStorage.getItem('att_'+tok))return start();
- app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1><p>${P.type=='test'?'Тест':'Опрос'}, вопросов: ${P.count}${P.duration?`, время: ${Math.round(P.duration/6)/10} мин`:''}</p><div id="e"></div>${P.type=='test'?`<input id="pn" maxlength="60" placeholder="${P.once?'Ваше имя (обязательно: одна попытка)':'Ваше имя для рейтинга (необязательно)'}">`:''}<button data-act="start">${P.type=='test'?'Начать тест':'Начать опрос'}</button></div>`;
+ app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1><p>${P.type=='test'?'Тест':'Опрос'}, вопросов: ${P.count}${P.duration?`, время: ${Math.round(P.duration/6)/10} мин`:''}</p><div id="e"></div><button data-act="start">${P.type=='test'?'Начать тест':'Начать опрос'}</button></div>`;
  }catch(x){app.innerHTML=`<div class="c"><p class="err">${h(x.message)}</p></div>`}}
-async function start(){try{const pn=$('#pn');if(pn)localStorage.setItem('pn_'+tok,pn.value);const r=await api('pub_start',{token:tok,code:localStorage.getItem('att_'+tok),name:localStorage.getItem('pn_'+tok)||''});if(r.done)return done(r);
+async function start(){try{const r=await api('pub_start',{token:tok,code:localStorage.getItem('att_'+tok)});if(r.done)return done(r);
  code=r.code;localStorage.setItem('att_'+tok,code);Q=r.questions;mv=new Set();left=r.left;deadline=Date.now()+(left||0)*1000;
- A=Q.map(q=>q.type=='single'?null:q.type=='multi'?[]:q.type=='order'?q.items.map(x=>x.i):q.left.map(()=>-1));
+ A=Q.map(q=>q.type=='single'?null:q.type=='order'?q.items.map(x=>x.i):q.left.map(()=>-1));
  try{const s=JSON.parse(localStorage.getItem('ans_'+tok)||'null');if(s&&s.c===code&&s.a.length===A.length){A=s.a;mv=new Set(s.m)}}catch(_){} /* после F5 ответы возвращаются */
- app.innerHTML=`<div class="c" style="position:sticky;top:64px;z-index:5"><h1>${h(P.title)}</h1>${left!==null?'<div class="big" id="tm"></div>':''}<div class="bar"><i id="pg" style="width:0"></i></div><small id="pt"></small></div>`+Q.map((q,k)=>`<div class="c"><span class="qn">${k+1}</span> <b style="font-size:1.1rem">${h(q.text)}</b>${P.type=='test'?` <span class="t">${q.points} б.</span>`:''}<div id="q${k}">${qh(q,k)}</div></div>`).join('')+`<div class="c"><div id="e"></div><button data-act="sub">Отправить</button></div>`;
+ app.innerHTML=`<div class="c"><h1>${h(P.title)}</h1>${left!==null?'<div class="big" id="tm"></div>':''}<div class="bar"><i id="pg" style="width:0"></i></div><small id="pt"></small></div>`+Q.map((q,k)=>`<div class="c"><b>${k+1}. ${h(q.text)}</b>${P.type=='test'?` <span class="t">${q.points} б.</span>`:''}<div id="q${k}">${qh(q,k)}</div></div>`).join('')+`<div class="c"><div id="e"></div><button data-act="sub">Отправить</button></div>`;
  if(left!==null)tick();prog()}catch(x){E(x)}}
-function qh(q,k){if(q.type=='multi')return q.options.map((o,i)=>`<label class="row opt"><input type="checkbox" name="m${k}" value="${i}" ${A[k].includes(i)?'checked':''}>${h(o)}</label>`).join('');if(q.type=='single')return q.options.map((o,i)=>`<label class="row opt"><input type="radio" name="a${k}" value="${i}" ${A[k]===i?'checked':''}>${h(o)}</label>`).join('');
+function qh(q,k){if(q.type=='single')return q.options.map((o,i)=>`<label class="row"><input type="radio" name="a${k}" value="${i}" ${A[k]===i?'checked':''}>${h(o)}</label>`).join('');
  if(q.type=='order'){const m=Object.fromEntries(q.items.map(x=>[x.i,x.t]));return A[k].map((i,j)=>`<div class="row"><span style="flex:1">${j+1}. ${h(m[i])}</span><button class="g" data-act="mv" data-k="${k}" data-j="${j}" data-d="-1">▲</button><button class="g" data-act="mv" data-k="${k}" data-j="${j}" data-d="1">▼</button></div>`).join('')}
  return q.left.map(l=>`<div class="row"><span style="flex:1">${h(l.t)}</span><select data-m="${k}" data-l="${l.i}" style="width:55%"><option value="-1">— выберите —</option>${q.right.map(r=>`<option value="${r.i}" ${A[k][l.i]===r.i?'selected':''}>${h(r.t)}</option>`).join('')}</select></div>`).join('')}
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.mc!==undefined){const q=F.questions[+t.dataset.mc],i=+t.dataset.ix;q.correct=t.checked?[...new Set([...q.correct,i])]:q.correct.filter(x=>x!=i)}else if(t.name&&t.name[0]=='m'&&t.type=='checkbox'){const k=+t.name.slice(1);A[k]=[...document.querySelectorAll('#q'+k+' input:checked')].map(x=>+x.value)}});
-const ans=k=>Q[k].type=='single'?A[k]!==null:Q[k].type=='multi'?A[k].length>0:Q[k].type=='match'?A[k].every(x=>x>=0):mv.has(k);
+const ans=k=>Q[k].type=='single'?A[k]!==null:Q[k].type=='match'?A[k].every(x=>x>=0):mv.has(k);
 function prog(){localStorage.setItem('ans_'+tok,JSON.stringify({c:code,a:A,m:[...mv]}));const n=Q.filter((_,k)=>ans(k)).length;$('#pg').style.width=n/Q.length*100+'%';$('#pt').textContent='Отвечено '+n+' из '+Q.length}
-document.addEventListener('change',()=>setTimeout(()=>{if($('#pg'))prog()},0));
+document.addEventListener('change',()=>{if($('#pg'))prog()});
 function tick(){clearInterval(timer);const f=()=>{const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));$('#tm').textContent=s>0?`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Время вышло';if(!s)clearInterval(timer)};f();timer=setInterval(f,500)}
 function done(r){clearInterval(timer);localStorage.removeItem('ans_'+tok);const T=r.score!==undefined,p=T&&r.max?Math.round(r.score/r.max*100):0;
- app.innerHTML=`<div class="c" style="text-align:center"><h1>${h(P.title)}</h1>`+(T?`<div class="ring" style="--p:${p}"><span id="n">0%</span></div><p class="big">${r.score} из ${r.max}</p><p>${p>=80?'Отлично! 🎉':p>=50?'Хороший результат 👍':'Есть куда расти 💪'}</p>`:'<p class="big ok">Спасибо! Ответ отправлен ✨</p>')+'</div>'+(r.review?`<div class="c"><h3>Разбор ответов</h3>${r.review.map((x,k)=>`<div style="padding:10px 0;border-top:1px solid var(--line)">${x.ok?'✅':'❌'} <b style="color:var(--tx)">${k+1}. ${h(x.t)}</b>${x.ok?'':`<br><small>Правильный ответ: <b>${h(x.right)}</b></small>`}${x.note?`<br><small>💡 ${h(x.note)}</small>`:''}</div>`).join('')}</div>`:'');
+ app.innerHTML=`<div class="c" style="text-align:center"><h1>${h(P.title)}</h1>`+(T?`<div class="ring" style="--p:${p}"><span id="n">0%</span></div><p class="big">${r.score} из ${r.max}</p><p>${p>=80?'Отлично! 🎉':p>=50?'Хороший результат 👍':'Есть куда расти 💪'}</p>`:'<p class="big ok">Спасибо! Ответ отправлен ✨</p>')+'</div>';
  if(T){let i=0;const n=$('#n'),s=setInterval(()=>{n.textContent=Math.min(++i,p)+'%';if(i>=p)clearInterval(s)},15)}
  if(!T||p>=50)for(let i=0;i<40;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360},80%,65%);animation-delay:${Math.random()*1.5}s`;document.body.append(c);setTimeout(()=>c.remove(),4500)}}
 
@@ -128,13 +150,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'logout':await api('logout');document.querySelectorAll('.ov').forEach(o=>o.remove());author();break;
  case'prof':{const o=openM(`<h3>Профиль</h3><div class="av">${h(PF.login[0].toUpperCase())}</div><p><b>${h(PF.login)}</b><br>Форм: ${PF.n} · ответов: ${PF.a}</p><input id="op" type="password" placeholder="Текущий пароль"><input id="np" type="password" placeholder="Новый пароль (от 6)"><div id="pe"></div><button data-pw>Сменить пароль</button><br><button class="g" data-act="logout">Выйти</button><button class="g" data-x>Закрыть</button>`);
   o.addEventListener('click',async e=>{if(!e.target.closest('[data-pw]'))return;try{await api('passwd',{old:o.querySelector('#op').value,new:o.querySelector('#np').value});o.querySelector('#pe').innerHTML='<p class="ok" style="color:#1e8449">Пароль изменён ✓</p>'}catch(x){o.querySelector('#pe').innerHTML='<p class="err">'+h(x.message)+'</p>'}});break}
- case'new':F={title:'',type:'test',min:0,partial:0,one_try:0,review:0,cl:'',questions:[NQ.single()]};editor();break;
- case'edit':{const g=await api('get',{id:d.id});F={id:g.id,title:g.title,type:g.type,min:g.duration/60,partial:+g.partial,one_try:+g.one_try,review:+g.review,cl:toLoc(+g.closes_at),questions:g.questions};editor();break}
+ case'new':F={title:'',type:'test',min:0,partial:0,questions:[NQ.single()]};editor();break;
+ case'edit':{const g=await api('get',{id:d.id});F={id:g.id,title:g.title,type:g.type,min:g.duration/60,partial:+g.partial,questions:g.questions};editor();break}
  case'aq':F.questions.push(NQ.single());editor();break;
  case'dq':if(F.questions.length>1)F.questions.splice(k,1);editor();break;
  case'ao':{const q=F.questions[k];arr(q).push(q.type=='match'?{l:'',r:''}:'');editor();break}
- case'do':{const q=F.questions[k];if(arr(q).length>2){arr(q).splice(+d.i,1);if(q.type=='single'&&q.correct>=q.options.length)q.correct=0;if(q.type=='multi'){q.correct=q.correct.filter(x=>x!=+d.i).map(x=>x>+d.i?x-1:x);if(!q.correct.length)q.correct=[0]}}editor();break}
- case'save':await api('save',{id:F.id,title:F.title,type:F.type,duration:Math.round(F.min*60),partial:F.partial,one_try:F.one_try,review:F.review,closes:F.cl?Math.floor(new Date(F.cl).getTime()/1000):0,questions:F.questions});author();break;
+ case'do':{const q=F.questions[k];if(arr(q).length>2){arr(q).splice(+d.i,1);if(q.type=='single'&&q.correct>=q.options.length)q.correct=0}editor();break}
+ case'save':await api('save',{id:F.id,title:F.title,type:F.type,duration:Math.round(F.min*60),partial:F.partial,questions:F.questions});author();break;
  case'back':author();break;
  case'st':await api('status',{id:d.id,status:d.st});author();break;
  case'copy':await api('copy',{id:d.id});author();break;
@@ -145,7 +167,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'xl':location.href='api.php?a=export&id='+d.id;break;
  case'start':start();break;
  case'mv':{const a=A[k],j=+d.j,n=j+ +d.d;if(n>=0&&n<a.length){[a[j],a[n]]=[a[n],a[j]];$('#q'+k).innerHTML=qh(Q[k],k);mv.add(k);prog()}break}
- case'sub':{const r=await api('pub_submit',{token:tok,code,answers:A,name:localStorage.getItem('pn_'+tok)||''});done(r);break}
+ case'sub':{const r=await api('pub_submit',{token:tok,code,answers:A});done(r);break}
  }}catch(x){E(x)}});
 tok?pub():author().catch(x=>app.innerHTML=`<div class="c"><p class="err">${h(x.message)}</p></div>`);
 </script></body></html>
