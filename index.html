@@ -84,6 +84,10 @@ label.row:has(input:checked){border-color:var(--p);background:color-mix(in srgb,
 .pvb{background:color-mix(in srgb,var(--p3) 18%,transparent);border-color:var(--p3);text-align:center;font-weight:600;padding:10px}
 .avs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
 .avs button{width:46px;height:46px;padding:0;font-size:1.4rem;border-radius:14px;margin:0}.avs button.sel{outline:3px solid var(--p);outline-offset:2px}
+.up{display:inline-block;padding:9px 16px;border-radius:14px;border:1.5px dashed var(--line);cursor:pointer;color:var(--mu);margin:6px 0;transition:all .2s}.up:hover{border-color:var(--p);color:var(--tx)}
+.ib{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap}.ib img{max-height:90px;max-width:160px;border-radius:12px;border:1px solid var(--line)}
+.qimg{display:block;max-width:100%;max-height:340px;margin:12px auto;border-radius:16px;object-fit:contain;cursor:zoom-in;border:1px solid var(--line);background:var(--in)}
+.ov>.zi{max-width:94vw;max-height:92vh;border-radius:16px;cursor:zoom-out;box-shadow:0 40px 80px -30px #000}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body><header class="top"><div><i>✦</i><span>Quiz Builder</span><small>Конструктор тестов и опросов</small></div></header><div class="w" id="app"></div>
 <script>
 document.documentElement.dataset.theme=localStorage.theme||'light';
@@ -93,7 +97,7 @@ function openM(html){const o=document.createElement('div');o.className='ov';o.in
 const ask=t=>new Promise(res=>{const o=openM(`<h3>${h(t)}</h3><button data-y>Да, удалить</button><button class="g" data-x>Отмена</button>`);o.addEventListener('click',e=>{if(e.target.closest('[data-y]')){o.remove();res(true)}else if(e.target===o||e.target.closest('[data-x]'))res(false)})});
 const $=s=>document.querySelector(s),app=$('#app'),tok=new URLSearchParams(location.search).get('f'),pvm=new URLSearchParams(location.search).get('pv'),kt=tok+(pvm?'_pv':''),PVB=pvm?'<div class="c pvb">👁 Предпросмотр для автора: ответы не сохраняются</div>':'';
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // экранирование: защита от XSS
-async function api(a,d={}){if(pvm&&a.startsWith('pub_'))d.preview=1;const r=await fetch('api.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});let j;try{j=await r.json()}catch(e){throw new Error('Сервер ответил не так: проверьте PHP и MySQL в Open Server')}if(j.error)throw new Error(j.error);return j}
+async function api(a,d={}){if(pvm&&a.startsWith('pub_'))d.preview=1;const r=await fetch('api.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});let j,tx=await r.text();try{j=JSON.parse(tx)}catch(e){if(tx.includes('__test')&&!sessionStorage.rl){sessionStorage.rl=1;location.reload();return new Promise(()=>{})}throw new Error('Сервер ответил не так: проверьте PHP и MySQL (на хостинге — файл config.php)')}sessionStorage.removeItem('rl');if(j.error)throw new Error(j.error);return j}
 const E=x=>{const e=$('#e');e?e.innerHTML=`<p class="err">${h(x.message)}</p>`:alert(x.message)};
 const NQ={single:()=>({type:'single',text:'',points:1,options:['',''],correct:0}),order:()=>({type:'order',text:'',points:1,items:['','']}),match:()=>({type:'match',text:'',points:1,pairs:[{l:'',r:''},{l:'',r:''}]})};
 const tl=t=>{const d=new Date(t*1000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
@@ -120,7 +124,7 @@ function body(q,k,s){const P='questions.'+k+'.',del=i=>`<button class="d" data-a
 function editor(){const s=F.type=='survey',O=(v,t,c)=>`<option value="${v}" ${c==v?'selected':''}>${t}</option>`;
  app.innerHTML=`<div class="c"><h2>${F.id?'Редактирование':'Новая форма'}</h2><input data-p="title" placeholder="Название" value="${h(F.title)}"><select data-p="type" data-r>${O('test','Тест',F.type)+O('survey','Опрос',F.type)}</select>
  ${s?'':`<label>Длительность, минут (0 — без таймера)</label><input type="number" min="0" step="0.5" data-p="min" data-f value="${F.min}"><label class="row"><input type="checkbox" style="width:auto" data-p="partial" ${F.partial?'checked':''}> Частичный балл за «порядок» и «пары»</label><label class="row"><input type="checkbox" style="width:auto" data-p="review" ${F.review?'checked':''}> Показывать разбор ответов после теста</label>`}<label>Закрыть автоматически (необязательно)</label><input type="datetime-local" data-p="close" value="${h(F.close||'')}"><label>Лимит ответов (0 — без лимита)</label><input type="number" min="0" data-p="maxa" data-i value="${F.maxa||0}"></div>`+
- F.questions.map((q,k)=>`<div class="c"><div class="row"><b>№${k+1}</b>${s?'':`<select data-q="${k}" data-r>${O('single','Один вариант',q.type)+O('order','Порядок действий',q.type)+O('match','Сопоставление пар',q.type)}</select><input type="number" min="1" max="100" style="width:90px" data-p="questions.${k}.points" data-i value="${q.points}" title="Баллы">`}<button class="d" data-act="dq" data-k="${k}">×</button></div><input data-p="questions.${k}.text" placeholder="Текст вопроса" value="${h(q.text)}">${body(q,k,s)}</div>`).join('')+
+ F.questions.map((q,k)=>`<div class="c"><div class="row"><b>№${k+1}</b>${s?'':`<select data-q="${k}" data-r>${O('single','Один вариант',q.type)+O('order','Порядок действий',q.type)+O('match','Сопоставление пар',q.type)}</select><input type="number" min="1" max="100" style="width:90px" data-p="questions.${k}.points" data-i value="${q.points}" title="Баллы">`}<button class="d" data-act="dq" data-k="${k}">×</button></div><input data-p="questions.${k}.text" placeholder="Текст вопроса" value="${h(q.text)}">${q.img?`<div class="ib"><img src="${h(q.img)}" alt=""><button class="d" data-act="rimg" data-k="${k}">Убрать картинку</button></div>`:`<label class="up">📷 Добавить картинку<input type="file" accept="image/*" data-up="${k}" hidden></label>`}${body(q,k,s)}</div>`).join('')+
  `<div class="c"><button class="g" data-act="aq">+ Вопрос</button><button data-act="save">Сохранить</button><button class="g" data-act="back">Назад</button><div id="e"></div></div>`}
 async function results(id){const r=await api('results',{id}),T=r.type=='test',bar=(t,p)=>`<div>${t}</div><div class="bar"><i style="width:${p}%"></i></div>`;clearInterval(rt);
  let b=`<div class="c"><button class="g" data-act="back">← Назад</button> <span class="t live">● онлайн · обновляется само</span><h2>Результаты</h2></div>`;
@@ -141,7 +145,7 @@ async function start(){try{const r=await api('pub_start',{token:tok,code:localSt
  code=r.code;localStorage.setItem('att_'+kt,code);Q=r.questions;mv=new Set();left=r.left;deadline=Date.now()+(left||0)*1000;
  A=Q.map(q=>q.type=='single'?null:q.type=='order'?q.items.map(x=>x.i):q.left.map(()=>-1));
  try{const s=JSON.parse(localStorage.getItem('ans_'+kt)||'null');if(s&&s.c===code&&s.a.length===A.length){A=s.a;mv=new Set(s.m)}}catch(_){} /* после F5 ответы возвращаются */
- app.innerHTML=PVB+`<div class="c"><h1>${h(P.title)}</h1>${left!==null?'<div class="big" id="tm"></div>':''}<div class="bar"><i id="pg" style="width:0"></i></div><small id="pt"></small></div>`+Q.map((q,k)=>`<div class="c qc"><b>${k+1}. ${h(q.text)}</b>${P.type=='test'?` <span class="t">${q.points} б.</span>`:''}<div id="q${k}">${qh(q,k)}</div></div>`).join('')+`<div class="c nv"><button class="g" data-act="pr">← Назад</button><span class="dots">${Q.map((_,i)=>`<i class="dot" data-act="go" data-k="${i}"></i>`).join('')}</span><button data-act="nx">Далее →</button><button class="g" data-act="all" title="Показать все вопросы">☰</button></div><div class="c sc"><div id="e"></div><button data-act="sub">Отправить</button></div>`;
+ app.innerHTML=PVB+`<div class="c"><h1>${h(P.title)}</h1>${left!==null?'<div class="big" id="tm"></div>':''}<div class="bar"><i id="pg" style="width:0"></i></div><small id="pt"></small></div>`+Q.map((q,k)=>`<div class="c qc"><b>${k+1}. ${h(q.text)}</b>${P.type=='test'?` <span class="t">${q.points} б.</span>`:''}${q.img?`<img class="qimg" src="${h(q.img)}" alt="" data-act="zoom">`:''}<div id="q${k}">${qh(q,k)}</div></div>`).join('')+`<div class="c nv"><button class="g" data-act="pr">← Назад</button><span class="dots">${Q.map((_,i)=>`<i class="dot" data-act="go" data-k="${i}"></i>`).join('')}</span><button data-act="nx">Далее →</button><button class="g" data-act="all" title="Показать все вопросы">☰</button></div><div class="c sc"><div id="e"></div><button data-act="sub">Отправить</button></div>`;
  if(left!==null)tick();prog();show(0)}catch(x){E(x)}}
 function show(i,dir=1){cur=Math.max(0,Math.min(Q.length-1,i));document.querySelectorAll('.qc').forEach((c,k)=>{c.classList.toggle('on',k==cur);if(k==cur)c.style.setProperty('--dx',dir*40+'px')});const last=cur==Q.length-1;$('.sc').classList.toggle('on',last);$('.nv [data-act=nx]').style.visibility=last?'hidden':'visible';$('.nv [data-act=pr]').style.visibility=cur?'visible':'hidden';document.querySelectorAll('.dot').forEach((d,k)=>d.classList.toggle('cur',k==cur));if(!app.classList.contains('all'))window.scrollTo({top:0,behavior:'smooth'})}
 function qh(q,k){if(q.type=='single')return q.options.map((o,i)=>`<label class="row"><input type="radio" name="a${k}" value="${i}" ${A[k]===i?'checked':''}>${h(o)}</label>`).join('');
@@ -158,10 +162,12 @@ function done(r){clearInterval(timer);const rv=r.review?`<div class="c"><h3>Ра
 
 /* ===== События ===== */
 const setP=(o,p,v)=>{const a=p.split('.'),l=a.pop();a.forEach(k=>o=o[k]);o[l]=v};
+async function upl(k,f){if(!f)return;const y=scrollY;try{if(f.size>2*1024*1024)throw new Error('Файл слишком большой (до 2 МБ)');const fd=new FormData();fd.append('img',f);const r=await fetch('api.php?a=upload',{method:'POST',body:fd});let j;try{j=await r.json()}catch(_){throw new Error('Не удалось загрузить картинку')}if(j.error)throw new Error(j.error);F.questions[k].img=j.url;editor();scrollTo(0,y)}catch(x){E(x)}}
 document.addEventListener('input',e=>{const t=e.target,p=t.dataset.p;if(!p||!F)return;setP(F,p,t.type=='checkbox'?(t.checked?1:0):'i' in t.dataset?parseInt(t.value)||0:'f' in t.dataset?parseFloat(t.value)||0:t.value)});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.q!==undefined){const q=F.questions[t.dataset.q];F.questions[t.dataset.q]=Object.assign(NQ[t.value](),{text:q.text,points:q.points});editor()}
- else if(t.dataset.p=='type'){F.questions=F.questions.map(q=>t.value=='survey'?Object.assign(NQ.single(),{text:q.text}):q);editor()}
+ if(t.dataset.up!==undefined){upl(+t.dataset.up,t.files[0])}
+ else if(t.dataset.q!==undefined){const q=F.questions[t.dataset.q];F.questions[t.dataset.q]=Object.assign(NQ[t.value](),{text:q.text,points:q.points,img:q.img});editor()}
+ else if(t.dataset.p=='type'){F.questions=F.questions.map(q=>t.value=='survey'?Object.assign(NQ.single(),{text:q.text,img:q.img}):q);editor()}
  else if(t.name&&t.name[0]=='a'&&t.type=='radio')A[+t.name.slice(1)]=+t.value;
  else if(t.dataset.m!==undefined)A[+t.dataset.m][+t.dataset.l]=+t.value});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const d=b.dataset,k=+d.k;
@@ -182,6 +188,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'do':{const q=F.questions[k];if(arr(q).length>2){arr(q).splice(+d.i,1);if(q.type=='single'&&q.correct>=q.options.length)q.correct=0}editor();break}
  case'save':await api('save',{id:F.id,title:F.title,type:F.type,duration:Math.round(F.min*60),partial:F.partial,review:F.review,closes_at:F.close?Math.floor(new Date(F.close).getTime()/1000):0,max_answers:F.maxa,questions:F.questions});author();break;
  case'back':author();break;
+ case'rimg':delete F.questions[k].img;editor();break;
+ case'zoom':{const o=document.createElement('div');o.className='ov';o.innerHTML=`<img class="zi" src="${h(b.getAttribute('src'))}" alt="">`;o.onclick=()=>o.remove();document.body.append(o);break}
  case'pvw':window.open(location.pathname+'?f='+d.t+'&pv=1','_blank');break;
  case'nx':show(cur+1,1);break;
  case'pr':show(cur-1,-1);break;

@@ -4,12 +4,19 @@ session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']); session_st
 header('Content-Type: application/json; charset=utf-8');
 function out($d, $c = 200) { http_response_code($c); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
 function fail($m, $c = 400) { out(['error' => $m], $c); }
-$pdo = null;
-foreach (['MySQL-8.4', 'mysql-8.4.local', '127.0.0.1'] as $h) {   // имя модуля MySQL в Open Server 6
-    try { $pdo = new PDO("mysql:host=$h;charset=utf8mb4", 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]); break; } catch (Throwable $e) {}
+$pdo = null; $opt = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
+$cfg = is_file(__DIR__ . '/db.config.php') ? include __DIR__ . '/db.config.php' : null;   // на хостинге данные базы лежат в db.config.php
+if (!is_array($cfg) || !isset($cfg['host'], $cfg['name'], $cfg['user'], $cfg['pass'])) $cfg = null;
+if ($cfg) {
+    try { $pdo = new PDO("mysql:host={$cfg['host']};dbname={$cfg['name']};charset=utf8mb4", $cfg['user'], $cfg['pass'], $opt); }
+    catch (Throwable $e) { fail('Нет связи с MySQL: проверьте данные в db.config.php', 500); }
+} else {   // локально (Open Server): база создаётся сама
+    foreach (['MySQL-8.4', 'mysql-8.4.local', '127.0.0.1'] as $h) {   // имя модуля MySQL в Open Server 6
+        try { $pdo = new PDO("mysql:host=$h;charset=utf8mb4", 'root', '', $opt); break; } catch (Throwable $e) {}
+    }
+    if (!$pdo) fail('Нет связи с MySQL: включите модуль MySQL в Open Server', 500);
+    $pdo->exec('CREATE DATABASE IF NOT EXISTS quiz_builder CHARACTER SET utf8mb4'); $pdo->exec('USE quiz_builder');
 }
-if (!$pdo) fail('Нет связи с MySQL: включите модуль MySQL в Open Server', 500);
-$pdo->exec('CREATE DATABASE IF NOT EXISTS quiz_builder CHARACTER SET utf8mb4'); $pdo->exec('USE quiz_builder');
 $pdo->exec('CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY, login VARCHAR(50) UNIQUE, pass VARCHAR(255))');
 $pdo->exec('CREATE TABLE IF NOT EXISTS forms(id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, title VARCHAR(200), type VARCHAR(10), status VARCHAR(10) DEFAULT \'draft\', duration INT DEFAULT 0, token VARCHAR(16) UNIQUE, questions MEDIUMTEXT)');
 $pdo->exec('CREATE TABLE IF NOT EXISTS attempts(id INT AUTO_INCREMENT PRIMARY KEY, form_id INT, code VARCHAR(32) UNIQUE, ends_at INT NULL, done TINYINT DEFAULT 0, score INT DEFAULT 0, max_score INT DEFAULT 0, answers MEDIUMTEXT)');
@@ -48,6 +55,7 @@ function pubq($qs, $code) {   // вопросы для участника: БЕ�
     $o = [];
     foreach ($qs as $k => $q) {
         $r = ['type' => $q['type'], 'text' => $q['text'], 'points' => $q['points']];
+        if (!empty($q['img'])) $r['img'] = $q['img'];
         if ($q['type'] === 'single') $r['options'] = $q['options'];
         if ($q['type'] === 'order') { $m = mix($q['items'], $code . $k); if (array_column($m, 'i') === range(0, count($m) - 1)) $m = array_reverse($m); $r['items'] = $m; }
         if ($q['type'] === 'match') { $r['left'] = mix(array_column($q['pairs'], 'l'), $code . $k . 'l'); $r['right'] = mix(array_column($q['pairs'], 'r'), $code . $k . 'r'); }
@@ -63,6 +71,7 @@ function cleanq($qs, $type) {   // проверка вопросов автор�
         $ty = $type === 'survey' ? 'single' : ($q['type'] ?? '');
         $x = ['type' => $ty, 'text' => $t($q['text'] ?? ''), 'points' => $type === 'survey' ? 1 : max(1, min(100, (int)($q['points'] ?? 1)))];
         if ($x['text'] === '') fail('У каждого вопроса должен быть текст');
+        if (preg_match('/^uploads\/[a-f0-9]{16}\.(jpg|png|webp|gif)$/', (string)($q['img'] ?? ''))) $x['img'] = $q['img'];   // картинка: только файл, который создал сервер
         if ($ty === 'single') {
             $op = array_map($t, array_values($q['options'] ?? []));
             if (count($op) < 2 || count($op) > 8 || in_array('', $op, true)) fail('В вопросе нужно от 2 до 8 непустых вариантов');
@@ -189,6 +198,17 @@ switch ($a) {
         [$s, $m] = grade(json_decode($f['questions'], true), $in['answers'] ?? null, $f['type'], (int)$f['partial']);
         q('UPDATE attempts SET done=1,score=?,max_score=?,answers=? WHERE id=? AND done=0', [$s, $m, json_encode($in['answers']), $at['id']]);
         out($f['type'] === 'test' ? ['score' => $s, 'max' => $m] + ($f['review'] ? ['review' => review(json_decode($f['questions'], true), $in['answers'])] : []) : ['ok' => 1]);
+    case 'upload':   // картинка к вопросу: только автор, только настоящее изображение до 2 МБ
+        uid(); $fl = $_FILES['img'] ?? null;
+        if (!$fl || $fl['error'] !== UPLOAD_ERR_OK) fail($fl && in_array($fl['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? 'Файл слишком большой (до 2 МБ)' : 'Файл не загрузился');
+        if ($fl['size'] > 2 * 1024 * 1024) fail('Файл слишком большой (до 2 МБ)');
+        $info = @getimagesize($fl['tmp_name']); $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp', IMAGETYPE_GIF => 'gif'][$info[2] ?? 0] ?? null;
+        if (!$ext) fail('Нужна картинка JPG, PNG, WebP или GIF');
+        $dir = __DIR__ . '/uploads';
+        if (!is_dir($dir)) { @mkdir($dir, 0775, true); @file_put_contents($dir . '/.htaccess', '<FilesMatch "\.(php|phtml|phar)$">' . "\nRequire all denied\n</FilesMatch>\n"); }
+        $nm = bin2hex(random_bytes(8)) . '.' . $ext;   // имя файла придумывает сервер, имя от пользователя не используется
+        if (!@move_uploaded_file($fl['tmp_name'], "$dir/$nm")) fail('Не удалось сохранить файл: проверьте права на папку uploads', 500);
+        out(['url' => 'uploads/' . $nm]);
     case 'passwd':   // смена пароля из профиля
         $u = q('SELECT * FROM users WHERE id=?', [uid()])->fetch(); $np = (string)($in['new'] ?? '');
         if (!$u || !password_verify((string)($in['old'] ?? ''), $u['pass'])) fail('Текущий пароль неверный', 403);
